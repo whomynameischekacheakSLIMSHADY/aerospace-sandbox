@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Precision Aerospace Engineering Fusion Sandbox</title>
+    <style>
+        :root {
+            --bg-slate: #0b0f19;
+            --card-slate: #1e293b;
+            --panel-slate: #0f172a;
+            --text-silver: #f8fafc;
+            --text-dark: #94a3b8;
+            --cyan: #38bdf8;
+            --emerald: #4ade80;
+            --amber: #f97316;
+            --crimson: #ef4444;
+            --border-slate: #334155;
+        }
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-slate);
+            color: var(--text-silver);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+        .container {
+            width: 100%;
+            max-width: 1200px;
+        }
+        header {
+            border-bottom: 2px solid var(--border-slate);
+            padding-bottom: 15px;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+        h1 {
+            font-size: 1.8rem;
+            margin: 0;
+            color: var(--cyan);
+        }
+        .subtitle {
+            font-size: 0.9rem;
+            color: var(--text-dark);
+            margin: 5px 0 0 0;
+        }
+        .layout-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+        }
+        .card {
+            background-color: var(--card-slate);
+            border: 1px solid var(--border-slate);
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+        }
+        .card h2 {
+            font-size: 1.3rem;
+            margin-top: 0;
+            margin-bottom: 5px;
+            color: var(--cyan);
+        }
+        .section-desc {
+            font-size: 0.85rem;
+            color: var(--text-dark);
+            margin-bottom: 15px;
+        }
+        .material-group {
+            margin-bottom: 20px;
+        }
+        .material-group h3 {
+            font-size: 0.95rem;
+            color: var(--text-silver);
+            margin: 10px 0;
+            border-left: 3px solid var(--cyan);
+            padding-left: 8px;
+        }
+        .workspace-flex {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+            gap: 12px;
+        }
+        .atomic-node {
+            background: var(--panel-slate);
+            border: 1px solid var(--border-slate);
+            border-radius: 8px;
+            padding: 12px;
+            text-align: center;
+            transition: border-color 0.2s;
+        }
+        .atomic-node:hover {
+            border-color: var(--cyan);
+        }
+        .atomic-node span {
+            display: block;
+            font-size: 1.5rem;
+            margin-bottom: 5px;
+        }
+        .atomic-node label {
+            display: block;
+            font-size: 0.75rem;
+            color: var(--text-dark);
+            font-weight: 600;
+            min-height: 20px;
+        }
+        .atomic-node input {
+            width: 100%;
+            background: var(--bg-slate);
+            border: 1px solid var(--border-slate);
+            color: white;
+            text-align: center;
+            border-radius: 4px;
+            padding: 6px;
+            margin-top: 5px;
+            font-weight: bold;
+        }
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        .input-group {
+            display: flex;
+            flex-direction: column;
+        }
+        .input-group label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-dark);
+            margin-bottom: 5px;
+        }
+        .input-group input {
+            background: var(--panel-slate);
+            border: 1px solid var(--border-slate);
+            color: white;
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 0.95rem;
+        }
+        .action-zone {
+            background: var(--panel-slate);
+            border: 1px solid var(--border-slate);
+            padding: 15px;
+            border-radius: 8px;
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .trigger-btn {
+            background: linear-gradient(135deg, #0284c7, #0369a1);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            border-radius: 6px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            box-shadow: 0 0 15px rgba(2, 132, 199, 0.35);
+            flex: 1;
+            min-width: 140px;
+        }
+        .trigger-btn:hover {
+            filter: brightness(1.1);
+        }
+        .trigger-btn.secondary {
+            background: linear-gradient(135deg, #475569, #334155);
+            box-shadow: none;
+        }
+        .score-box {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            background: var(--panel-slate);
+            padding: 15px;
+            border-radius: 8px;
+            border: 2px solid var(--cyan);
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .score-circle {
+            font-size: 0.95rem;
+            font-weight: 900;
+            padding: 12px 16px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            text-align: center;
+            min-width: 165px;
+        }
+        .sc-Pass { background-color: var(--emerald); color: #052e16; }
+        .sc-Warn { background-color: var(--amber); color: #431407; }
+        .sc-Fail { background-color: var(--crimson); color: #450a0a; }
+        .sc-None { background-color: var(--border-slate); color: var(--text-dark); }
+
+        .grid-2col {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+            gap: 20px;
+        }
+        .metric-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+        .metric-table td {
+            padding: 9px 0;
+            border-bottom: 1px solid #334155;
+        }
+        .metric-table tr:last-child td {
+            border-bottom: none;
+        }
+        .metric-table td:last-child {
+            text-align: right;
+            font-family: monospace;
+            font-weight: bold;
+            color: var(--cyan);
+        }
+        .suggestion-box {
+            background-color: #111c30;
+            border-left: 4px solid var(--amber);
+            padding: 14px;
+            border-radius: 6px;
+            margin-top: 15px;
+            font-size: 0.88rem;
+        }
+        .hazard-box {
+            background-color: #1f1218;
+            border-left: 4px solid var(--crimson);
+            padding: 14px;
+            border-radius: 6px;
+            margin-top: 15px;
+            font-size: 0.88rem;
+        }
+        .suggestion-title {
+            color: var(--amber);
+            font-weight: bold;
+            margin-bottom: 6px;
+        }
+        .hazard-title {
+            color: var(--crimson);
+            font-weight: bold;
+            margin-bottom: 6px;
+        }
+        ul.diag-list {
+            margin: 0;
+            padding-left: 18px;
+            line-height: 1.5;
+        }
+        canvas {
+            width: 100%;
+            height: 250px;
+            background: var(--panel-slate);
+            border: 1px solid var(--border-slate);
+            border-radius: 8px;
+            margin-top: 10px;
+            display: block;
+        }
+        .badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            background: rgba(56, 189, 248, 0.15);
+            color: var(--cyan);
+            border: 1px solid var(--cyan);
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>🚀 Precision Aerospace Engineering Fusion Sandbox</h1>
+        <p class="subtitle">NASA-Equation Thermochemistry Lab &amp; Live Small-Rocket Flight Performance Matrix</p>
+    </header>
+
+    <div class="layout-stack">
+        <!-- LIVE TELEMETRY & OUTPUT BOX -->
+        <div class="card" style="border-color: var(--cyan);">
+            <h2>🤖 AUTOMATIC ANSWER &amp; FLIGHT SIMULATION BOX</h2>
+            <p class="section-desc">[LIVE WORKSHOP STATUS] Reads your elemental inputs and rocket sizing below to compute real physics, cleanliness, and hazards.</p>
+
+            <div class="score-box" id="statusBorder">
+                <div class="score-circle sc-Pass" id="statusBadge">ENGINE ONLINE</div>
+                <div style="flex: 1;">
+                    <div style="font-weight: 700; font-size: 1.05rem;" id="statusHeadline">NASA CEA Thermochemical Engine Active</div>
+                    <div style="font-size: 0.85rem; color: var(--text-dark); margin-top: 3px;" id="statusSub">Real-time browser simulation active — adjust any atomic or vehicle parameter below.</div>
+                </div>
+            </div>
+
+            <table class="metric-table" style="margin-bottom: 18px;">
+                <tr>
+                    <td>Identified Clean Propellant Class</td>
+                    <td id="resPropClass">-</td>
+                </tr>
+                <tr>
+                    <td>Cleanliness / Zero-Carbon Score</td>
+                    <td id="resCleanScore">-</td>
+                </tr>
