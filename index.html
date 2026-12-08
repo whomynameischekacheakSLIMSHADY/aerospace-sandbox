@@ -688,17 +688,17 @@ if (apogee_km >= target_altitude_km) {
         ctx.fillText(`${(maxTime / 2).toFixed(0)}s`, padLeft + plotW / 2 - 12, h - 10);
         ctx.fillText(`${maxTime.toFixed(0)}s`, w - padRight - 35, h - 10);
     }
+let simulationTimer;
 
     document.querySelectorAll('input').forEach(input => {
-        input.addEventListener('input', runSimulation);
+        input.addEventListener('input', () => {
+            clearTimeout(simulationTimer);
+            simulationTimer = setTimeout(runSimulation, 200);
+        });
     });
 
     window.addEventListener('DOMContentLoaded', runSimulation);
-let simulationTimer;
-
-document.querySelectorAll('input').forEach(input => {
-    input.addEventListener('input', () => {
-        clearTimeout(simulationTimer);
-        simulationTimer = setTimeout(runSimulation, 200);
-    });
-});
+</script>
+</body>
+</html>
+    
