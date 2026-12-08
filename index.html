@@ -694,6 +694,11 @@ if (apogee_km >= target_altitude_km) {
     });
 
     window.addEventListener('DOMContentLoaded', runSimulation);
-</script>
-</body>
-</html>
+let simulationTimer;
+
+document.querySelectorAll('input').forEach(input => {
+    input.addEventListener('input', () => {
+        clearTimeout(simulationTimer);
+        simulationTimer = setTimeout(runSimulation, 200);
+    });
+});
