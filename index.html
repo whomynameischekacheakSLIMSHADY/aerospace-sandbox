@@ -588,7 +588,111 @@ html
         if (apogee_km >= target_altitude_km) {
             targetBadge.textContent = `TARGET REACHED (${apogee_km.toFixed(2)} / ${target_altitude_km} km)`;
             targetBadge.style.color = "var(--emerald)";
-    const AIR_DENSITY_SL = 1.225;
+            targetBadge.textContent = `BELOW TARGET (${apogee_km.toFixed(2)} / ${target_altitude_km} km)`;
+            targetBadge.style.color = "var(--amber)";
+            targetBadge.style.borderColor = "var(--amber)";
+        }
+
+        const diagBox = document.getElementById('diagBox');
+        const diagList = document.getElementById('diagList');
+        diagList.innerHTML = "";
+        if (diagnostics.length > 0) {
+            diagBox.style.display = "block";
+            diagnostics.forEach(d => {
+                const li = document.createElement('li');
+                li.innerHTML = `<strong>${d.flaw}</strong><br><span style="color: var(--text-silver);">→ Remedy: ${d.remedy}</span>`;
+                li.style.marginBottom = "8px";
+                diagList.appendChild(li);
+            });
+        } else {
+            diagBox.style.display = "none";
+        }
+
+        drawTrajectory(trajectoryPoints, target_altitude_km * 1000, maxAlt);
+    }
+
+    function clearFlightMetrics() {
+        ['resTc', 'resIsp', 'resVe', 'resMdot', 'resThrust', 'resTwr', 'resBurnTime', 'resDeltaV', 'resApogee', 'resMaxVel'].forEach(id => {
+            document.getElementById(id).textContent = "-";
+        });
+        document.getElementById('diagBox').style.display = "none";
+    }
+
+    function setStatus(badgeClass, badgeText, headline, sub) {
+        const badge = document.getElementById('statusBadge');
+        badge.className = `score-circle ${badgeClass}`;
+        badge.textContent = badgeText;
+        document.getElementById('statusHeadline').textContent = headline;
+        document.getElementById('statusSub').textContent = sub;
+    }
+
+    function drawTrajectory(points, targetAltM, maxAltM) {
+        const canvas = document.getElementById('trajectoryCanvas');
+        const ctx = canvas.getContext('2d');
+        const w = canvas.width;
+        const h = canvas.height;
+        ctx.clearRect(0, 0, w, h);
+
+        const padLeft = 75, padRight = 25, padTop = 25, padBottom = 35;
+        const plotW = w - padLeft - padRight;
+        const plotH = h - padTop - padBottom;
+
+        const maxTime = points.length > 1 ? points[points.length - 1].t : 10;
+        const ceilingAlt = Math.max(maxAltM, targetAltM, 100) * 1.15;
+
+        ctx.strokeStyle = "#1e293b";
+        ctx.lineWidth = 1;
+        ctx.font = "12px monospace";
+        ctx.fillStyle = "#94a3b8";
+
+        for (let i = 0; i <= 4; i++) {
+            const y = padTop + (plotH * i) / 4;
+            const altLabel = ((ceilingAlt * (4 - i)) / 4 / 1000).toFixed(2) + " km";
+            ctx.beginPath();
+            ctx.moveTo(padLeft, y);
+            ctx.lineTo(w - padRight, y);
+            ctx.stroke();
+            ctx.fillText(altLabel, 8, y + 4);
+        }
+
+        const rawTargetY = padTop + plotH - (targetAltM / ceilingAlt) * plotH;
+        const targetY = Math.max(padTop, Math.min(padTop + plotH, rawTargetY));
+        ctx.save();
+        ctx.strokeStyle = "#f97316";
+        ctx.setLineDash([6, 6]);
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(padLeft, targetY);
+        ctx.lineTo(w - padRight, targetY);
+        ctx.stroke();
+        ctx.fillStyle = "#f97316";
+        ctx.fillText(`Target: ${(targetAltM / 1000).toFixed(1)} km`, w - padRight - 140, Math.max(padTop + 14, targetY - 6));
+        ctx.restore();
+
+        if (points.length > 1) {
+            ctx.strokeStyle = "#38bdf8";
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            points.forEach((pt, idx) => {
+                const x = padLeft + (pt.t / maxTime) * plotW;
+                const y = padTop + plotH - (pt.alt / ceilingAlt) * plotH;
+                if (idx === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            });
+            ctx.stroke();
+        }
+
+        ctx.fillStyle = "#94a3b8";
+        ctx.fillText("0s", padLeft, h - 10);
+        ctx.fillText(`${(maxTime / 2).toFixed(0)}s`, padLeft + plotW / 2 - 12, h - 10);
+        ctx.fillText(`${maxTime.toFixed(0)}s`, w - padRight - 35, h - 10);
+    }
+
+    document.querySelectorAll('input').forEach(input => {
+        input.addEventListener('input', runSimulation);
+    });
+
+    window.addEventListener('DOMContentLoaded', runSimulation);
 </script>
 </body>
 </html>
