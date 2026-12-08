@@ -321,9 +321,7 @@
                 </div>
             </div>
         </div>
-    </div>
-</div>
-<script>
+        <script>
     const UNIVERSAL_GAS_CONSTANT = 8.314462618;
     const STANDARD_GRAVITY = 9.80665;
     const AIR_DENSITY_SL = 1.225;
@@ -398,7 +396,11 @@
         document.getElementById('chamber_pressure_mpa').value = p.pc;
         runSimulation();
     }
+Use code with caution.
 
+Script Piece 2 of 2 (Paste Immediately Below Script Piece 1):
+
+html
     function runSimulation() {
         const hydrogen_atoms = getSafeNumber('hydrogen_atoms', 0);
         const carbon_atoms = getSafeNumber('carbon_atoms', 0);
@@ -514,5 +516,79 @@
         const liftoff_weight_n = liftoff_mass_kg * STANDARD_GRAVITY;
         const twr = thrust_n / liftoff_weight_n;
         const propellant_mass_kg = liftoff_mass_kg - dry_mass_kg;
-        </body>
+        const burn_time_s = propellant_mass_kg / Math.max(mass_flow_rate, 0.0001);
+        const delta_v = effective_ve * Math.log(liftoff_mass_kg / dry_mass_kg);
+
+        if (twr < 1.2) {
+            diagnostics.push({
+                flaw: `LOW THRUST-TO-WEIGHT (${twr.toFixed(2)}): Rocket cannot safely clear the launch rail (TWR < 1.2 required).`,
+                remedy: "Increase Chamber Pressure, widen Nozzle Throat Diameter, or reduce Wet Liftoff Mass."
+            });
+        }
+
+        const body_radius_m = (body_diameter_cm / 2.0) / 100.0;
+        const ref_area_m2 = Math.PI * (body_radius_m ** 2);
+        const cd = 0.42;
+        const dt = 0.05;
+        let t = 0, alt = 0, vel = 0, mass = liftoff_mass_kg;
+        let maxAlt = 0, maxVel = 0;
+        const trajectoryPoints = [{ t: 0, alt: 0 }];
+
+        if (twr > 1.0) {
+            while (t < 1800) {
+                const isBurning = t < burn_time_s && mass > dry_mass_kg;
+                const currentThrust = isBurning ? thrust_n : 0;
+                const airDensity = AIR_DENSITY_SL * Math.exp(-Math.max(0, alt) / 8500.0);
+                const drag = 0.5 * airDensity * (vel * Math.abs(vel)) * cd * ref_area_m2;
+                const gravityForce = mass * STANDARD_GRAVITY;
+
+                const netForce = currentThrust - gravityForce - drag;
+                const accel = netForce / mass;
+
+                vel += accel * dt;
+                alt += vel * dt;
+
+                if (isBurning) mass = Math.max(dry_mass_kg, mass - mass_flow_rate * dt);
+                t += dt;
+
+                if (alt > maxAlt) maxAlt = alt;
+                if (vel > maxVel) maxVel = vel;
+
+                if (Math.round(t / dt) % 4 === 0) trajectoryPoints.push({ t, alt: Math.max(0, alt) });
+                if (alt <= 0 && t > 0.5) {
+                    trajectoryPoints.push({ t, alt: 0 });
+                    break;
+                }
+            }
+        }
+
+        const apogee_km = maxAlt / 1000.0;
+
+        if (twr < 1.0) {
+            setStatus("sc-Fail", "NO LIFTOFF", `Insufficient Thrust (TWR = ${twr.toFixed(2)}) — Rocket Remains on Pad`, "Thrust must exceed vehicle weight (TWR > 1.0) to lift off.");
+        } else if (diagnostics.length > 0) {
+            setStatus("sc-Warn", "FLIGHT ADVISORY", `${profile.name} — Active with ${diagnostics.length} Engineering Notice(s)`, "Review diagnostics below to optimize combustion efficiency and safety.");
+        } else {
+            setStatus("sc-Pass", "NOMINAL FLIGHT", `${profile.name} — Optimal Stoichiometric & Flight Envelope`, "All thermochemical, charge, and thrust-to-weight checks passed.");
+        }
+
+        document.getElementById('resTc').textContent = `${tc.toFixed(0)} K`;
+        document.getElementById('resIsp').textContent = `${isp_seconds.toFixed(1)} s`;
+        document.getElementById('resVe').textContent = `${effective_ve.toFixed(0)} m/s`;
+        document.getElementById('resMdot').textContent = `${mass_flow_rate.toFixed(3)} kg/s`;
+        document.getElementById('resThrust').textContent = `${thrust_n.toFixed(1)} N`;
+
+        document.getElementById('resTwr').textContent = `${twr.toFixed(2)} : 1`;
+        document.getElementById('resBurnTime').textContent = `${burn_time_s.toFixed(2)} s`;
+        document.getElementById('resDeltaV').textContent = `${delta_v.toFixed(0)} m/s`;
+        document.getElementById('resApogee').textContent = `${apogee_km.toFixed(2)} km`;
+        document.getElementById('resMaxVel').textContent = `${maxVel.toFixed(1)} m/s`;
+
+        const targetBadge = document.getElementById('targetStatusBadge');
+        if (apogee_km >= target_altitude_km) {
+            targetBadge.textContent = `TARGET REACHED (${apogee_km.toFixed(2)} / ${target_altitude_km} km)`;
+            targetBadge.style.color = "var(--emerald)";
+    const AIR_DENSITY_SL = 1.225;
+</script>
+</body>
 </html>
