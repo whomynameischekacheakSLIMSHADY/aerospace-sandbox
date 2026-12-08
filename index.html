@@ -17,9 +17,7 @@
             --crimson: #ef4444;
             --border-slate: #334155;
         }
-        * {
-            box-sizing: border-box;
-        }
+        * { box-sizing: border-box; }
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             background-color: var(--bg-slate);
@@ -29,31 +27,16 @@
             display: flex;
             justify-content: center;
         }
-        .container {
-            width: 100%;
-            max-width: 1200px;
-        }
+        .container { width: 100%; max-width: 1200px; }
         header {
             border-bottom: 2px solid var(--border-slate);
             padding-bottom: 15px;
             margin-bottom: 25px;
             text-align: center;
         }
-        h1 {
-            font-size: 1.8rem;
-            margin: 0;
-            color: var(--cyan);
-        }
-        .subtitle {
-            font-size: 0.9rem;
-            color: var(--text-dark);
-            margin: 5px 0 0 0;
-        }
-        .layout-stack {
-            display: flex;
-            flex-direction: column;
-            gap: 25px;
-        }
+        h1 { font-size: 1.8rem; margin: 0; color: var(--cyan); }
+        .subtitle { font-size: 0.9rem; color: var(--text-dark); margin: 5px 0 0 0; }
+        .layout-stack { display: flex; flex-direction: column; gap: 25px; }
         .card {
             background-color: var(--card-slate);
             border: 1px solid var(--border-slate);
@@ -61,20 +44,9 @@
             padding: 25px;
             box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
         }
-        .card h2 {
-            font-size: 1.3rem;
-            margin-top: 0;
-            margin-bottom: 5px;
-            color: var(--cyan);
-        }
-        .section-desc {
-            font-size: 0.85rem;
-            color: var(--text-dark);
-            margin-bottom: 15px;
-        }
-        .material-group {
-            margin-bottom: 20px;
-        }
+        .card h2 { font-size: 1.3rem; margin: 0 0 5px 0; color: var(--cyan); }
+        .section-desc { font-size: 0.85rem; color: var(--text-dark); margin-bottom: 15px; }
+        .material-group { margin-bottom: 20px; }
         .material-group h3 {
             font-size: 0.95rem;
             color: var(--text-silver);
@@ -95,14 +67,8 @@
             text-align: center;
             transition: border-color 0.2s;
         }
-        .atomic-node:hover {
-            border-color: var(--cyan);
-        }
-        .atomic-node span {
-            display: block;
-            font-size: 1.5rem;
-            margin-bottom: 5px;
-        }
+        .atomic-node:hover { border-color: var(--cyan); }
+        .atomic-node span { display: block; font-size: 1.5rem; margin-bottom: 5px; }
         .atomic-node label {
             display: block;
             font-size: 0.75rem;
@@ -127,16 +93,8 @@
             gap: 15px;
             margin-bottom: 15px;
         }
-        .input-group {
-            display: flex;
-            flex-direction: column;
-        }
-        .input-group label {
-            font-size: 0.8rem;
-            font-weight: 600;
-            color: var(--text-dark);
-            margin-bottom: 5px;
-        }
+        .input-group { display: flex; flex-direction: column; }
+        .input-group label { font-size: 0.8rem; font-weight: 600; color: var(--text-dark); margin-bottom: 5px; }
         .input-group input {
             background: var(--panel-slate);
             border: 1px solid var(--border-slate);
@@ -170,13 +128,8 @@
             flex: 1;
             min-width: 140px;
         }
-        .trigger-btn:hover {
-            filter: brightness(1.1);
-        }
-        .trigger-btn.secondary {
-            background: linear-gradient(135deg, #475569, #334155);
-            box-shadow: none;
-        }
+        .trigger-btn:hover { filter: brightness(1.1); }
+        .trigger-btn.secondary { background: linear-gradient(135deg, #475569, #334155); box-shadow: none; }
         .score-box {
             display: flex;
             align-items: center;
@@ -205,30 +158,15 @@
         .sc-Warn { background-color: var(--amber); color: #431407; }
         .sc-Fail { background-color: var(--crimson); color: #450a0a; }
         .sc-None { background-color: var(--border-slate); color: var(--text-dark); }
-
         .grid-2col {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
             gap: 20px;
         }
-        .metric-table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 0.9rem;
-        }
-        .metric-table td {
-            padding: 9px 0;
-            border-bottom: 1px solid #334155;
-        }
-        .metric-table tr:last-child td {
-            border-bottom: none;
-        }
-        .metric-table td:last-child {
-            text-align: right;
-            font-family: monospace;
-            font-weight: bold;
-            color: var(--cyan);
-        }
+        .metric-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        .metric-table td { padding: 9px 0; border-bottom: 1px solid #334155; }
+        .metric-table tr:last-child td { border-bottom: none; }
+        .metric-table td:last-child { text-align: right; font-family: monospace; font-weight: bold; color: var(--cyan); }
         .suggestion-box {
             background-color: #111c30;
             border-left: 4px solid var(--amber);
@@ -245,21 +183,9 @@
             margin-top: 15px;
             font-size: 0.88rem;
         }
-        .suggestion-title {
-            color: var(--amber);
-            font-weight: bold;
-            margin-bottom: 6px;
-        }
-        .hazard-title {
-            color: var(--crimson);
-            font-weight: bold;
-            margin-bottom: 6px;
-        }
-        ul.diag-list {
-            margin: 0;
-            padding-left: 18px;
-            line-height: 1.5;
-        }
+        .suggestion-title { color: var(--amber); font-weight: bold; margin-bottom: 6px; }
+        .hazard-title { color: var(--crimson); font-weight: bold; margin-bottom: 6px; }
+        ul.diag-list { margin: 0; padding-left: 18px; line-height: 1.5; }
         canvas {
             width: 100%;
             height: 250px;
@@ -290,7 +216,6 @@
     </header>
 
     <div class="layout-stack">
-        <!-- LIVE TELEMETRY & OUTPUT BOX -->
         <div class="card" style="border-color: var(--cyan);">
             <h2>🤖 AUTOMATIC ANSWER &amp; FLIGHT SIMULATION BOX</h2>
             <p class="section-desc">[LIVE WORKSHOP STATUS] Reads your elemental inputs and rocket sizing below to compute real physics, cleanliness, and hazards.</p>
@@ -304,11 +229,21 @@
             </div>
 
             <table class="metric-table" style="margin-bottom: 18px;">
-                <tr>
-                    <td>Identified Clean Propellant Class</td>
-                    <td id="resPropClass">-</td>
-                </tr>
-                <tr>
-                    <td>Cleanliness / Zero-Carbon Score</td>
-                    <td id="resCleanScore">-</td>
-                </tr>
+                <tr><td>Identified Clean Propellant Class</td><td id="resPropClass">-</td></tr>
+                <tr><td>Cleanliness / Zero-Carbon Score</td><td id="resCleanScore">-</td></tr>
+                <tr><td>Exhaust Composition &amp; Emissions</td><td id="resEmissions" style="color: var(--emerald);">-</td></tr>
+                <tr><td>NASA Reference Citation</td><td id="resCitation" style="color: var(--text-dark);">-</td></tr>
+            </table>
+
+            <div class="grid-2col">
+                <div>
+                    <h3 style="font-size: 1rem; color: var(--cyan); margin-top: 0;">🔥 Chamber Thermochemistry</h3>
+                    <table class="metric-table">
+                        <tr><td>Combustion Temperature (Tc)</td><td id="resTc">-</td></tr>
+                        <tr><td>Specific Impulse (Isp)</td><td id="resIsp">-</td></tr>
+                        <tr><td>Effective Exhaust Velocity (Ve)</td><td id="resVe">-</td></tr>
+                        <tr><td>Propellant Mass Flow Rate</td><td id="resMdot">-</td></tr>
+                        <tr><td>Sea-Level Thrust</td><td id="resThrust">-</td></tr>
+                    </table>
+                </div>
+                <div>
