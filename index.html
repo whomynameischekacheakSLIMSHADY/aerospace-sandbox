@@ -397,9 +397,6 @@
         runSimulation();
     }
 
-Script Piece 2 of 2 (Paste Immediately Below Script Piece 1):
-
-html
     function runSimulation() {
         const hydrogen_atoms = getSafeNumber('hydrogen_atoms', 0);
         const carbon_atoms = getSafeNumber('carbon_atoms', 0);
@@ -583,14 +580,19 @@ html
         document.getElementById('resApogee').textContent = `${apogee_km.toFixed(2)} km`;
         document.getElementById('resMaxVel').textContent = `${maxVel.toFixed(1)} m/s`;
 
-        const targetBadge = document.getElementById('targetStatusBadge');
-        if (apogee_km >= target_altitude_km) {
-            targetBadge.textContent = `TARGET REACHED (${apogee_km.toFixed(2)} / ${target_altitude_km} km)`;
-            targetBadge.style.color = "var(--emerald)";
-            targetBadge.textContent = `BELOW TARGET (${apogee_km.toFixed(2)} / ${target_altitude_km} km)`;
-            targetBadge.style.color = "var(--amber)";
-            targetBadge.style.borderColor = "var(--amber)";
-        }
+       const targetBadge = document.getElementById('targetStatusBadge');
+
+if (apogee_km >= target_altitude_km) {
+    targetBadge.textContent =
+        `TARGET REACHED (${apogee_km.toFixed(2)} / ${target_altitude_km} km)`;
+    targetBadge.style.color = "var(--emerald)";
+    targetBadge.style.borderColor = "var(--emerald)";
+} else {
+    targetBadge.textContent =
+        `BELOW TARGET (${apogee_km.toFixed(2)} / ${target_altitude_km} km)`;
+    targetBadge.style.color = "var(--amber)";
+    targetBadge.style.borderColor = "var(--amber)";
+}
 
         const diagBox = document.getElementById('diagBox');
         const diagList = document.getElementById('diagList');
