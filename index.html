@@ -246,4 +246,273 @@
                         <tr><td>Sea-Level Thrust</td><td id="resThrust">-</td></tr>
                     </table>
                 </div>
-                <div>
+                 <div>
+                    <h3 style="font-size: 1rem; color: var(--cyan); margin-top: 0;">🛰️ Flight Dynamics &amp; Trajectory</h3>
+                    <table class="metric-table">
+                        <tr><td>Liftoff Thrust-to-Weight (TWR)</td><td id="resTwr">-</td></tr>
+                        <tr><td>Engine Burn Time</td><td id="resBurnTime">-</td></tr>
+                        <tr><td>Ideal Tsiolkovsky Delta-V</td><td id="resDeltaV">-</td></tr>
+                        <tr><td>Simulated Peak Apogee</td><td id="resApogee">-</td></tr>
+                        <tr><td>Max Flight Velocity</td><td id="resMaxVel">-</td></tr>
+                    </table>
+                </div>
+            </div>
+
+            <div style="margin-top: 20px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                    <span style="font-size: 0.85rem; font-weight: 700; color: var(--text-silver);">📈 Live Ascent Trajectory Profile (Altitude vs. Time)</span>
+                    <span class="badge" id="targetStatusBadge">TARGET CHECK</span>
+                </div>
+                <canvas id="trajectoryCanvas" width="1100" height="250"></canvas>
+            </div>
+
+            <div class="suggestion-box" id="diagBox" style="display: none;">
+                <div class="suggestion-title">⚠️ Engineering Diagnostics &amp; Optimization Remedies</div>
+                <ul class="diag-list" id="diagList"></ul>
+            </div>
+
+            <div class="hazard-box" id="hazardBox">
+                <div class="hazard-title">☢️ Propellant Safety &amp; Handling Protocols</div>
+                <ul class="diag-list" id="hazardList"></ul>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>🧪 Propellant Chemistry &amp; Rocket Sizing Controls</h2>
+            <p class="section-desc">Modify elemental reactants, subatomic balance, or vehicle geometry—or load a NASA preset below.</p>
+
+            <div class="action-zone">
+                <button type="button" class="trigger-btn" onclick="applyPreset('HYDROLOX')">Preset: Hydrolox (H₂/O₂)</button>
+                <button type="button" class="trigger-btn" onclick="applyPreset('METHALOX')">Preset: Methalox (CH₄/O₂)</button>
+                <button type="button" class="trigger-btn" onclick="applyPreset('ETHALOX')">Preset: Ethalox (C₂H₅OH/O₂)</button>
+                <button type="button" class="trigger-btn secondary" onclick="applyPreset('COLD_GAS_N2')">Preset: Cold-Gas N₂</button>
+            </div>
+
+            <div class="material-group">
+                <h3>1. Reactive Elements &amp; Feed Gases (Molar Ratio)</h3>
+                <div class="workspace-flex">
+                    <div class="atomic-node"><span>💧</span><label for="hydrogen_atoms">Hydrogen (H)</label><input type="number" id="hydrogen_atoms" value="8" min="0" step="1"></div>
+                    <div class="atomic-node"><span>💎</span><label for="carbon_atoms">Carbon (C)</label><input type="number" id="carbon_atoms" value="0" min="0" step="1"></div>
+                    <div class="atomic-node"><span>🔥</span><label for="oxygen_atoms">Oxygen (O)</label><input type="number" id="oxygen_atoms" value="4" min="0" step="1"></div>
+                    <div class="atomic-node"><span>❄️</span><label for="nitrogen_gas">Nitrogen Gas (N₂)</label><input type="number" id="nitrogen_gas" value="0" min="0" step="0.5"></div>
+                    <div class="atomic-node"><span>☁️</span><label for="water_vapor">Water Vapor (H₂O)</label><input type="number" id="water_vapor" value="0" min="0" step="0.5"></div>
+                    <div class="atomic-node"><span>🌫️</span><label for="co2_gas">Carbon Dioxide (CO₂)</label><input type="number" id="co2_gas" value="0" min="0" step="0.5"></div>
+                </div>
+            </div>
+
+            <div class="material-group">
+                <h3>2. Subatomic Charge &amp; Nuclear Balance</h3>
+                <div class="workspace-flex">
+                    <div class="atomic-node"><span>➕</span><label for="protons">Protons (p⁺)</label><input type="number" id="protons" value="12" min="0" step="1"></div>
+                    <div class="atomic-node"><span>➖</span><label for="electrons">Electrons (e⁻)</label><input type="number" id="electrons" value="12" min="0" step="1"></div>
+                    <div class="atomic-node"><span>⚪</span><label for="neutrons">Neutrons (n⁰)</label><input type="number" id="neutrons" value="12" min="0" step="1"></div>
+                </div>
+            </div>
+
+            <div class="material-group">
+                <h3>3. Rocket Engine &amp; Airframe Dimensions</h3>
+                <div class="form-row">
+                    <div class="input-group"><label for="chamber_pressure_mpa">Chamber Pressure (MPa)</label><input type="number" id="chamber_pressure_mpa" value="2.5" min="0.2" max="25" step="0.1"></div>
+                    <div class="input-group"><label for="throat_diameter_mm">Nozzle Throat Diameter (mm)</label><input type="number" id="throat_diameter_mm" value="16.0" min="2.5" max="500" step="0.5"></div>
+                    <div class="input-group"><label for="liftoff_mass_kg">Wet Liftoff Mass (kg)</label><input type="number" id="liftoff_mass_kg" value="18.0" min="0.6" max="50000" step="0.5"></div>
+                    <div class="input-group"><label for="dry_mass_kg">Dry Airframe Mass (kg)</label><input type="number" id="dry_mass_kg" value="7.0" min="0.2" max="40000" step="0.5"></div>
+                    <div class="input-group"><label for="body_diameter_cm">Rocket Body Diameter (cm)</label><input type="number" id="body_diameter_cm" value="14.0" min="2.5" max="500" step="0.5"></div>
+                    <div class="input-group"><label for="target_altitude_km">Target Apogee (km)</label><input type="number" id="target_altitude_km" value="5.0" min="0.1" max="200" step="0.5"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    const UNIVERSAL_GAS_CONSTANT = 8.314462618;
+    const STANDARD_GRAVITY = 9.80665;
+    const AIR_DENSITY_SL = 1.225;
+
+    const PROPELLANT_CLASSES = {
+        HYDROLOX: {
+            name: "Liquid Hydrogen / Liquid Oxygen (Hydrolox)",
+            gamma: 1.26, tc: 3250.0, mw_gas: 0.0100, cleanliness_score: 100,
+            emissions: "100% Water Vapor (H₂O) — Zero Carbon Emissions",
+            hazards: [
+                "Cryogenic Hazard: LH₂ (-253°C) and LOX (-183°C) cause severe cold burns and structural embrittlement.",
+                "Flammability Risk: Wide flammability limits in air; requires strict inert-gas purging.",
+                "Boil-Off Pressure: Rapid vaporization requires continuous pressure-relief venting."
+            ],
+            citation: "NASA SP-8089 / CEA Reference"
+        },
+        METHALOX: {
+            name: "Liquid Methane / Liquid Oxygen (Methalox)",
+            gamma: 1.20, tc: 3550.0, mw_gas: 0.0205, cleanliness_score: 82,
+            emissions: "Water Vapor (H₂O) + Carbon Dioxide (CO₂) — Low Soot / Clean Burn",
+            hazards: [
+                "Cryogenic Hazard: LCH₄ (-161°C) and LOX (-183°C) require insulated thermal management.",
+                "Asphyxiation & Fire Risk: Vaporized methane is flammable and displaces breathable oxygen.",
+                "High Thermal Load: 3550 K chamber temperature demands regenerative cooling."
+            ],
+            citation: "NASA TM-2019-220233"
+        },
+        ETHALOX: {
+            name: "Bio-Ethanol / Liquid Oxygen (Ethalox)",
+            gamma: 1.21, tc: 3340.0, mw_gas: 0.0238, cleanliness_score: 76,
+            emissions: "Water Vapor (H₂O) + Bio-Carbon Dioxide (CO₂) — Non-Toxic",
+            hazards: [
+                "Oxidizer Reactivity: Liquid Oxygen accelerates combustion on contact with organic materials.",
+                "Vapor Flammability: Ethanol vapors are flammable at room temperature (Flash point: 13°C)."
+            ],
+            citation: "NASA Historical Propulsion Archive (Redstone/V-2 Class)"
+        },
+        COLD_GAS_N2: {
+            name: "Compressed Nitrogen Cold-Gas Thruster (N₂)",
+            gamma: 1.40, tc: 295.0, mw_gas: 0.02801, cleanliness_score: 100,
+            emissions: "100% Pure Nitrogen Gas (N₂) — Zero Combustion / Zero Pollution",
+            hazards: [
+                "High-Pressure Stored Energy: Pressurized tanks pose rupture risks if over-pressurized.",
+                "Asphyxiation Risk: High concentrations in enclosed spaces displace oxygen."
+            ],
+            citation: "NASA Small Spacecraft Technology State-of-the-Art"
+        }
+    };
+
+    function getSafeNumber(id, fallback) {
+        const raw = document.getElementById(id).value;
+        if (raw === "" || raw === null) return fallback;
+        const parsed = parseFloat(raw);
+        return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
+    }
+
+    function applyPreset(type) {
+        const presets = {
+            HYDROLOX: { h: 8, c: 0, o: 4, n2: 0, h2o: 0, co2: 0, pc: 2.5 },
+            METHALOX: { h: 8, c: 2, o: 8, n2: 0, h2o: 0, co2: 0, pc: 3.5 },
+            ETHALOX: { h: 6, c: 2, o: 7, n2: 0, h2o: 0, co2: 0, pc: 2.0 },
+            COLD_GAS_N2: { h: 0, c: 0, o: 0, n2: 10, h2o: 0, co2: 0, pc: 1.5 }
+        };
+        const p = presets[type];
+        if (!p) return;
+        document.getElementById('hydrogen_atoms').value = p.h;
+        document.getElementById('carbon_atoms').value = p.c;
+        document.getElementById('oxygen_atoms').value = p.o;
+        document.getElementById('nitrogen_gas').value = p.n2;
+        document.getElementById('water_vapor').value = p.h2o;
+        document.getElementById('co2_gas').value = p.co2;
+        document.getElementById('chamber_pressure_mpa').value = p.pc;
+        runSimulation();
+    }
+
+    function runSimulation() {
+        const hydrogen_atoms = getSafeNumber('hydrogen_atoms', 0);
+        const carbon_atoms = getSafeNumber('carbon_atoms', 0);
+        const oxygen_atoms = getSafeNumber('oxygen_atoms', 0);
+        const nitrogen_gas = getSafeNumber('nitrogen_gas', 0);
+        const water_vapor = getSafeNumber('water_vapor', 0);
+        const co2_gas = getSafeNumber('co2_gas', 0);
+        const protons = getSafeNumber('protons', 0);
+        const electrons = getSafeNumber('electrons', 0);
+
+        const chamber_pressure_mpa = Math.max(0.1, getSafeNumber('chamber_pressure_mpa', 2.5));
+        const throat_diameter_mm = Math.max(2.0, getSafeNumber('throat_diameter_mm', 16.0));
+        const liftoff_mass_kg = Math.max(0.5, getSafeNumber('liftoff_mass_kg', 18.0));
+        const dry_mass_kg = Math.max(0.2, getSafeNumber('dry_mass_kg', 7.0));
+        const body_diameter_cm = Math.max(2.0, getSafeNumber('body_diameter_cm', 14.0));
+        const target_altitude_km = Math.max(0.1, getSafeNumber('target_altitude_km', 5.0));
+
+        const diagnostics = [];
+        const total_reactive = hydrogen_atoms + carbon_atoms + oxygen_atoms;
+        const inert_load = water_vapor + co2_gas;
+        let prop_key = "COLD_GAS_N2";
+
+        if (total_reactive === 0 && nitrogen_gas > 0) {
+            prop_key = "COLD_GAS_N2";
+        } else if (carbon_atoms === 0 && hydrogen_atoms > 0 && oxygen_atoms > 0) {
+            prop_key = "HYDROLOX";
+        } else if (carbon_atoms > 0 && hydrogen_atoms > 0 && oxygen_atoms > 0) {
+            const c_to_h = carbon_atoms / Math.max(hydrogen_atoms, 0.1);
+            prop_key = c_to_h >= 0.32 ? "ETHALOX" : "METHALOX";
+        } else {
+            prop_key = "COLD_GAS_N2";
+            diagnostics.push({
+                flaw: "INCOMPLETE REACTION PAIR: Missing fuel or oxidizer elements; defaulting to Cold-Gas N₂ simulation.",
+                remedy: "Provide both fuel elements (Hydrogen/Carbon) and Oxygen (O) to simulate chemical combustion."
+            });
+        }
+
+        const profile = PROPELLANT_CLASSES[prop_key];
+        document.getElementById('resPropClass').textContent = profile.name;
+        const cleanScoreAdjusted = Math.max(0, Math.round(profile.cleanliness_score - (co2_gas * 4)));
+        document.getElementById('resCleanScore').textContent = `${cleanScoreAdjusted} / 100`;
+        document.getElementById('resEmissions').textContent = profile.emissions;
+        document.getElementById('resCitation').textContent = profile.citation;
+
+        const hazardList = document.getElementById('hazardList');
+        hazardList.innerHTML = "";
+        profile.hazards.forEach(h => {
+            const li = document.createElement('li');
+            li.textContent = h;
+            li.style.marginBottom = "4px";
+            hazardList.appendChild(li);
+        });
+
+        if (dry_mass_kg >= liftoff_mass_kg) {
+            setStatus("sc-Fail", "MASS ERROR", "Dry Mass must be strictly less than Wet Liftoff Mass!", "Increase Wet Liftoff Mass or lower Dry Airframe Mass to load propellant.");
+            clearFlightMetrics();
+            drawTrajectory([{ t: 0, alt: 0 }], target_altitude_km * 1000, 0);
+            return;
+        }
+
+        const netCharge = Math.round(protons - electrons);
+        if (Math.abs(netCharge) > 0) {
+            const sign = netCharge > 0 ? `+${netCharge}` : `${netCharge}`;
+            diagnostics.push({
+                flaw: `IONIZATION NOTICE: Net electric charge detected (${sign}e). Standard propellants require charge-neutral molecules.`,
+                remedy: "Balance Protons and Electrons to maintain neutral molecular stability."
+            });
+        }
+
+        const dilution_ratio = inert_load / Math.max(total_reactive + inert_load + nitrogen_gas, 1.0);
+        let efficiency_factor = Math.max(0.45, 1.0 - (dilution_ratio * 0.65));
+        if (dilution_ratio > 0.15) {
+            diagnostics.push({
+                flaw: `THERMAL DILUTION: High inert gas fraction (${(dilution_ratio * 100).toFixed(1)}%) quenches chamber temperature and reduces Isp.`,
+                remedy: "Reduce Water Vapor (H₂O) and Carbon Dioxide (CO₂) contaminants in the feed mixture."
+            });
+        }
+
+        if (prop_key !== "COLD_GAS_N2") {
+            const required_o = (0.5 * hydrogen_atoms) + (2.0 * carbon_atoms);
+            const of_balance = oxygen_atoms / Math.max(required_o, 0.1);
+            if (of_balance < 0.55) {
+                diagnostics.push({
+                    flaw: "FUEL-RICH MIXTURE: Insufficient Oxygen causes incomplete combustion and unburned fuel.",
+                    remedy: "Increase Oxygen (O) input toward stoichiometric balance."
+                });
+                efficiency_factor *= 0.85;
+            } else if (of_balance > 1.65) {
+                diagnostics.push({
+                    flaw: "OXIDIZER-RICH WARNING: Excess hot oxygen accelerates chamber wall oxidation.",
+                    remedy: "Reduce excess Oxygen (O) to prevent thermal wall erosion."
+                });
+                efficiency_factor *= 0.90;
+            }
+        }
+
+        const pc_pa = chamber_pressure_mpa * 1000000.0;
+        const throat_radius_m = (throat_diameter_mm / 2.0) / 1000.0;
+        const throat_area_m2 = Math.PI * (throat_radius_m ** 2);
+
+        const gamma = profile.gamma;
+        const tc = profile.tc * efficiency_factor;
+        const r_spec = UNIVERSAL_GAS_CONSTANT / profile.mw_gas;
+
+        const exponent = (gamma + 1.0) / (2.0 * (gamma - 1.0));
+        const choking_factor = Math.sqrt(gamma / r_spec) * Math.pow((gamma + 1.0) / 2.0, -exponent);
+        const mass_flow_rate = (throat_area_m2 * pc_pa / Math.sqrt(tc)) * choking_factor;
+
+        const effective_ve = 0.92 * Math.sqrt(((2.0 * gamma) / (gamma - 1.0)) * r_spec * tc);
+        const isp_seconds = effective_ve / STANDARD_GRAVITY;
+        const thrust_n = mass_flow_rate * effective_ve;
+
+        const liftoff_weight_n = liftoff_mass_kg * STANDARD_GRAVITY;
+        const twr = thrust_n / liftoff_weight_n;
+        const propellant_mass_kg = liftoff_mass_kg - dry_mass_kg;
+        </body>
+</html>
