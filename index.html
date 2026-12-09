@@ -117,8 +117,8 @@
             background: linear-gradient(135deg, #0284c7, #0369a1);
             color: white;
             border: none;
-            padding: 12px 20px;
-            font-size: 0.85rem;
+            padding: 12px 16px;
+            font-size: 0.82rem;
             font-weight: 700;
             border-radius: 6px;
             cursor: pointer;
@@ -126,10 +126,29 @@
             letter-spacing: 0.5px;
             box-shadow: 0 0 15px rgba(2, 132, 199, 0.35);
             flex: 1;
-            min-width: 140px;
+            min-width: 150px;
         }
-        .trigger-btn:hover { filter: brightness(1.1); }
+        .trigger-btn:hover { filter: brightness(1.12); }
         .trigger-btn.secondary { background: linear-gradient(135deg, #475569, #334155); box-shadow: none; }
+        .trigger-btn.optimize {
+            background: linear-gradient(135deg, #10b981, #059669);
+            box-shadow: 0 0 18px rgba(16, 185, 129, 0.4);
+        }
+        .trigger-btn.demo {
+            background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+            box-shadow: 0 0 15px rgba(139, 92, 246, 0.35);
+        }
+        .opt-banner {
+            background: rgba(16, 185, 129, 0.12);
+            border: 1px solid var(--emerald);
+            border-radius: 8px;
+            padding: 12px 15px;
+            margin-bottom: 18px;
+            font-size: 0.88rem;
+            line-height: 1.45;
+            color: var(--text-silver);
+            display: none;
+        }
         .score-box {
             display: flex;
             align-items: center;
@@ -205,6 +224,42 @@
             color: var(--cyan);
             border: 1px solid var(--cyan);
         }
+        details.physics-ref {
+            background: var(--panel-slate);
+            border: 1px solid var(--border-slate);
+            border-radius: 10px;
+            padding: 14px 18px;
+        }
+        details.physics-ref summary {
+            cursor: pointer;
+            font-weight: 700;
+            color: var(--cyan);
+            font-size: 1rem;
+            user-select: none;
+        }
+        .eq-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 14px;
+            margin-top: 14px;
+        }
+        .eq-card {
+            background: var(--card-slate);
+            border: 1px solid var(--border-slate);
+            border-radius: 8px;
+            padding: 12px;
+        }
+        .eq-card h4 { margin: 0 0 6px 0; color: var(--emerald); font-size: 0.9rem; }
+        .eq-formula {
+            font-family: monospace;
+            background: var(--bg-slate);
+            padding: 6px 8px;
+            border-radius: 4px;
+            color: var(--cyan);
+            font-size: 0.85rem;
+            margin-bottom: 6px;
+        }
+        .eq-card p { margin: 0; font-size: 0.8rem; color: var(--text-dark); line-height: 1.4; }
     </style>
 </head>
 <body>
@@ -246,7 +301,7 @@
                         <tr><td>Sea-Level Thrust</td><td id="resThrust">-</td></tr>
                     </table>
                 </div>
-                 <div>
+                <div>
                     <h3 style="font-size: 1rem; color: var(--cyan); margin-top: 0;">🛰️ Flight Dynamics &amp; Trajectory</h3>
                     <table class="metric-table">
                         <tr><td>Liftoff Thrust-to-Weight (TWR)</td><td id="resTwr">-</td></tr>
@@ -279,14 +334,18 @@
 
         <div class="card">
             <h2>🧪 Propellant Chemistry &amp; Rocket Sizing Controls</h2>
-            <p class="section-desc">Modify elemental reactants, subatomic balance, or vehicle geometry—or load a NASA preset below.</p>
+            <p class="section-desc">Modify elemental reactants, subatomic balance, or vehicle geometry—or run the MDO Auto-Optimizer below.</p>
 
             <div class="action-zone">
+                <button type="button" class="trigger-btn optimize" onclick="autoOptimizeRocket()">⚡ Auto-Optimize Rocket (MDO)</button>
+                <button type="button" class="trigger-btn demo" onclick="loadPresentationDemo()">🎯 Load Presentation Demo</button>
                 <button type="button" class="trigger-btn" onclick="applyPreset('HYDROLOX')">Preset: Hydrolox (H₂/O₂)</button>
                 <button type="button" class="trigger-btn" onclick="applyPreset('METHALOX')">Preset: Methalox (CH₄/O₂)</button>
                 <button type="button" class="trigger-btn" onclick="applyPreset('ETHALOX')">Preset: Ethalox (C₂H₅OH/O₂)</button>
                 <button type="button" class="trigger-btn secondary" onclick="applyPreset('COLD_GAS_N2')">Preset: Cold-Gas N₂</button>
             </div>
+
+            <div class="opt-banner" id="optSummaryBanner"></div>
 
             <div class="material-group">
                 <h3>1. Reactive Elements &amp; Feed Gases (Molar Ratio)</h3>
@@ -299,7 +358,6 @@
                     <div class="atomic-node"><span>🌫️</span><label for="co2_gas">Carbon Dioxide (CO₂)</label><input type="number" id="co2_gas" value="0" min="0" step="0.5"></div>
                 </div>
             </div>
-
             <div class="material-group">
                 <h3>2. Subatomic Charge &amp; Nuclear Balance</h3>
                 <div class="workspace-flex">
@@ -321,7 +379,38 @@
                 </div>
             </div>
         </div>
-        <script>
+
+        <div class="card">
+            <details class="physics-ref">
+                <summary>🔬 NASA Physics &amp; Equations Reference (Click to Expand for Judges &amp; Teachers)</summary>
+                <div class="eq-grid">
+                    <div class="eq-card">
+                        <h4>1. Choked Nozzle Mass Flow</h4>
+                        <div class="eq-formula">ṁ = (Aₜ · Pc / √Tc) · Γ(γ, R)</div>
+                        <p>Computes sonic mass flow rate through the nozzle throat using compressible gas dynamics (NASA SP-8089).</p>
+                    </div>
+                    <div class="eq-card">
+                        <h4>2. Isentropic Exhaust Velocity &amp; Isp</h4>
+                        <div class="eq-formula">Ve = η · √[(2γ / (γ - 1)) · R · Tc]</div>
+                        <p>Derives effective exhaust velocity and Specific Impulse (Isp = Ve / g₀) from combustion temperature and exhaust molecular weight.</p>
+                    </div>
+                    <div class="eq-card">
+                        <h4>3. Tsiolkovsky Rocket Equation</h4>
+                        <div class="eq-formula">Δv = Ve · ln(m₀ / mf)</div>
+                        <p>Calculates ideal vacuum velocity change from wet liftoff mass (m₀) to dry burnout mass (mf).</p>
+                    </div>
+                    <div class="eq-card">
+                        <h4>4. 0.05s Euler Atmospheric Integration</h4>
+                        <div class="eq-formula">Fₙₑₜ = Fₜ - m·g₀ - ½·ρ(h)·v²·Cd·A</div>
+                        <p>Integrates real-time altitude and velocity with exponential barometric air density ρ(h) = 1.225·e^(-h/8500).</p>
+                    </div>
+                </div>
+            </details>
+        </div>
+    </div>
+</div>
+
+<script>
     const UNIVERSAL_GAS_CONSTANT = 8.314462618;
     const STANDARD_GRAVITY = 9.80665;
     const AIR_DENSITY_SL = 1.225;
@@ -372,10 +461,21 @@
     };
 
     function getSafeNumber(id, fallback) {
-        const raw = document.getElementById(id).value;
-        if (raw === "" || raw === null) return fallback;
-        const parsed = parseFloat(raw);
+        const el = document.getElementById(id);
+        if (!el || el.value === "" || el.value === null) return fallback;
+        const parsed = parseFloat(el.value);
         return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
+    }
+
+    function detectPropellantKey() {
+        const h = getSafeNumber('hydrogen_atoms', 0);
+        const c = getSafeNumber('carbon_atoms', 0);
+        const o = getSafeNumber('oxygen_atoms', 0);
+        const n2 = getSafeNumber('nitrogen_gas', 0);
+        if ((h + c + o) === 0 && n2 > 0) return "COLD_GAS_N2";
+        if (c === 0 && h > 0 && o > 0) return "HYDROLOX";
+        if (c > 0 && h > 0 && o > 0) return (c / Math.max(h, 0.1)) >= 0.32 ? "ETHALOX" : "METHALOX";
+        return "COLD_GAS_N2";
     }
 
     function applyPreset(type) {
@@ -387,6 +487,8 @@
         };
         const p = presets[type];
         if (!p) return;
+        const banner = document.getElementById('optSummaryBanner');
+        if (banner) banner.style.display = 'none';
         document.getElementById('hydrogen_atoms').value = p.h;
         document.getElementById('carbon_atoms').value = p.c;
         document.getElementById('oxygen_atoms').value = p.o;
@@ -395,6 +497,112 @@
         document.getElementById('co2_gas').value = p.co2;
         document.getElementById('chamber_pressure_mpa').value = p.pc;
         runSimulation();
+    }
+
+    function simulateFastApogee(profile, pcMpa, throatMm, wetKg, dryKg, bodyCm) {
+        const pcPa = pcMpa * 1e6;
+        const throatArea = Math.PI * Math.pow((throatMm / 2000), 2);
+        const rSpec = UNIVERSAL_GAS_CONSTANT / profile.mw_gas;
+        const g = profile.gamma;
+        const exp = (g + 1) / (2 * (g - 1));
+        const gammaFactor = Math.sqrt(g / rSpec) * Math.pow((g + 1) / 2, -exp);
+        const mdot = (throatArea * pcPa / Math.sqrt(profile.tc)) * gammaFactor;
+        const ve = 0.92 * Math.sqrt(((2 * g) / (g - 1)) * rSpec * profile.tc);
+        const thrust = mdot * ve;
+        const twr = thrust / (wetKg * STANDARD_GRAVITY);
+        if (twr < 1.4) return { valid: false, twr, apogeeKm: 0 };
+
+        const burnTime = (wetKg - dryKg) / Math.max(mdot, 1e-4);
+        const refArea = Math.PI * Math.pow((bodyCm / 200), 2);
+        const dt = 0.05;
+        let t = 0, alt = 0, vel = 0, mass = wetKg, maxAlt = 0;
+
+        while (t < 1800) {
+            const burning = t < burnTime && mass > dryKg;
+            const rho = AIR_DENSITY_SL * Math.exp(-Math.max(0, alt) / 8500);
+            const drag = 0.5 * rho * vel * Math.abs(vel) * 0.42 * refArea;
+            const accel = ((burning ? thrust : 0) - mass * STANDARD_GRAVITY - drag) / mass;
+            vel += accel * dt;
+            alt += vel * dt;
+            if (burning) mass = Math.max(dryKg, mass - mdot * dt);
+            t += dt;
+            if (alt > maxAlt) maxAlt = alt;
+            if (alt <= 0 && t > 0.5) break;
+        }
+        return { valid: true, twr, apogeeKm: maxAlt / 1000 };
+    }
+    function autoOptimizeRocket() {
+        const t0 = performance.now();
+        const propKey = detectPropellantKey();
+        const profile = PROPELLANT_CLASSES[propKey];
+        const targetKm = Math.max(0.1, getSafeNumber('target_altitude_km', 5.0));
+        const dryKg = Math.max(0.2, getSafeNumber('dry_mass_kg', 7.0));
+        const bodyCm = Math.max(2.0, getSafeNumber('body_diameter_cm', 14.0));
+
+        if (propKey === "HYDROLOX") {
+            document.getElementById('hydrogen_atoms').value = 8;
+            document.getElementById('carbon_atoms').value = 0;
+            document.getElementById('oxygen_atoms').value = 4;
+        } else if (propKey === "METHALOX") {
+            document.getElementById('hydrogen_atoms').value = 8;
+            document.getElementById('carbon_atoms').value = 2;
+            document.getElementById('oxygen_atoms').value = 8;
+        } else if (propKey === "ETHALOX") {
+            document.getElementById('hydrogen_atoms').value = 6;
+            document.getElementById('carbon_atoms').value = 2;
+            document.getElementById('oxygen_atoms').value = 7;
+        }
+        document.getElementById('water_vapor').value = 0;
+        document.getElementById('co2_gas').value = 0;
+        document.getElementById('protons').value = 12;
+        document.getElementById('electrons').value = 12;
+
+        let best = null;
+        let evalCount = 0;
+
+        for (let pc = 1.0; pc <= 15.0; pc += 0.5) {
+            for (let throat = 6.0; throat <= 60.0; throat += 2.0) {
+                for (let mult = 1.25; mult <= 12.0; mult += 0.25) {
+                    evalCount++;
+                    const wetKg = +(dryKg * mult).toFixed(2);
+                    const res = simulateFastApogee(profile, pc, throat, wetKg, dryKg, bodyCm);
+                    if (res.valid && res.apogeeKm >= targetKm) {
+                        if (!best || wetKg < best.wetKg || (wetKg === best.wetKg && res.apogeeKm < best.apogeeKm)) {
+                            best = { pc, throat, wetKg, twr: res.twr, apogeeKm: res.apogeeKm };
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+
+        const banner = document.getElementById('optSummaryBanner');
+        const elapsed = (performance.now() - t0).toFixed(1);
+
+        if (best) {
+            document.getElementById('chamber_pressure_mpa').value = best.pc.toFixed(1);
+            document.getElementById('throat_diameter_mm').value = best.throat.toFixed(1);
+            document.getElementById('liftoff_mass_kg').value = best.wetKg.toFixed(1);
+            if (banner) {
+                banner.style.display = "block";
+                banner.style.borderColor = "var(--emerald)";
+                banner.innerHTML = `<strong>⚡ MDO Optimization Complete (${evalCount.toLocaleString()} designs evaluated in ${elapsed} ms):</strong> Found lightest safe <strong>${profile.name}</strong> vehicle at <strong>${best.wetKg.toFixed(1)} kg</strong> wet mass (Pc = <strong>${best.pc.toFixed(1)} MPa</strong>, Throat = <strong>${best.throat.toFixed(1)} mm</strong>, Liftoff TWR = <strong>${best.twr.toFixed(2)}</strong>) reaching <strong>${best.apogeeKm.toFixed(2)} km</strong>.`;
+            }
+        } else if (banner) {
+            banner.style.display = "block";
+            banner.style.borderColor = "var(--amber)";
+            banner.innerHTML = `<strong>⚠️ Optimization Limit Reached (${evalCount.toLocaleString()} designs checked):</strong> Target apogee of <strong>${targetKm} km</strong> exceeds single-stage limits for <strong>${profile.name}</strong> with current dry mass (${dryKg} kg). Try lowering Dry Mass or selecting Hydrolox.`;
+        }
+
+        runSimulation();
+    }
+
+    function loadPresentationDemo() {
+        applyPreset('HYDROLOX');
+        document.getElementById('dry_mass_kg').value = 6.0;
+        document.getElementById('body_diameter_cm').value = 12.0;
+        document.getElementById('target_altitude_km').value = 25.0;
+        autoOptimizeRocket();
     }
 
     function runSimulation() {
@@ -580,19 +788,16 @@
         document.getElementById('resApogee').textContent = `${apogee_km.toFixed(2)} km`;
         document.getElementById('resMaxVel').textContent = `${maxVel.toFixed(1)} m/s`;
 
-       const targetBadge = document.getElementById('targetStatusBadge');
-
-if (apogee_km >= target_altitude_km) {
-    targetBadge.textContent =
-        `TARGET REACHED (${apogee_km.toFixed(2)} / ${target_altitude_km} km)`;
-    targetBadge.style.color = "var(--emerald)";
-    targetBadge.style.borderColor = "var(--emerald)";
-} else {
-    targetBadge.textContent =
-        `BELOW TARGET (${apogee_km.toFixed(2)} / ${target_altitude_km} km)`;
-    targetBadge.style.color = "var(--amber)";
-    targetBadge.style.borderColor = "var(--amber)";
-}
+        const targetBadge = document.getElementById('targetStatusBadge');
+        if (apogee_km >= target_altitude_km) {
+            targetBadge.textContent = `TARGET REACHED (${apogee_km.toFixed(2)} / ${target_altitude_km} km)`;
+            targetBadge.style.color = "var(--emerald)";
+            targetBadge.style.borderColor = "var(--emerald)";
+        } else {
+            targetBadge.textContent = `BELOW TARGET (${apogee_km.toFixed(2)} / ${target_altitude_km} km)`;
+            targetBadge.style.color = "var(--amber)";
+            targetBadge.style.borderColor = "var(--amber)";
+        }
 
         const diagBox = document.getElementById('diagBox');
         const diagList = document.getElementById('diagList');
@@ -688,10 +893,12 @@ if (apogee_km >= target_altitude_km) {
         ctx.fillText(`${(maxTime / 2).toFixed(0)}s`, padLeft + plotW / 2 - 12, h - 10);
         ctx.fillText(`${maxTime.toFixed(0)}s`, w - padRight - 35, h - 10);
     }
-let simulationTimer;
 
+    let simulationTimer;
     document.querySelectorAll('input').forEach(input => {
         input.addEventListener('input', () => {
+            const banner = document.getElementById('optSummaryBanner');
+            if (banner) banner.style.display = 'none';
             clearTimeout(simulationTimer);
             simulationTimer = setTimeout(runSimulation, 200);
         });
@@ -701,4 +908,3 @@ let simulationTimer;
 </script>
 </body>
 </html>
-    
