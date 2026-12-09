@@ -358,13 +358,11 @@
                 <div class="suggestion-title">⚠️ Engineering Diagnostics &amp; Optimization Remedies</div>
                 <ul class="diag-list" id="diagList"></ul>
             </div>
-            <h2>🧪 Propellant Chemistry &amp; Rocket Sizing Controls</h2>
-
-            </div>
+        </div>
 
         <div class="card">
+            <h2>🧪 Propellant Chemistry &amp; Rocket Sizing Controls</h2>
             <p class="section-desc">Modify elemental reactants, subatomic balance, or vehicle geometry—or run the MDO Auto-Optimizer below.</p>
-
             <div class="action-zone">
                 <button type="button" class="trigger-btn optimize" onclick="autoOptimizeRocket()">⚡ Auto-Optimize Rocket (MDO)</button>
                 <button type="button" class="trigger-btn demo" onclick="loadPresentationDemo()">🎯 Load Presentation Demo</button>
@@ -644,7 +642,7 @@
     }
     }
 
-    function runSimulation() {
+    function runSimulation() 
         const hydrogen_atoms = getSafeNumber('hydrogen_atoms', 0);
         const carbon_atoms = getSafeNumber('carbon_atoms', 0);
         const oxygen_atoms = getSafeNumber('oxygen_atoms', 0);
