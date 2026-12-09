@@ -259,7 +259,31 @@
             font-size: 0.85rem;
             margin-bottom: 6px;
         }
-        .eq-card p { margin: 0; font-size: 0.8rem; color: var(--text-dark); line-height: 1.4; }
+        .viz-split {
+            display: grid;
+            grid-template-columns: 1fr 220px;
+            gap: 15px;
+            align-items: stretch;
+            margin-top: 10px;
+        }
+        @media (max-width: 720px) {
+            .viz-split { grid-template-columns: 1fr; }
+        }
+        .viz-split canvas {
+            margin-top: 0;
+            height: 280px;
+        }
+        .replay-btn {
+            background: var(--panel-slate);
+            border: 1px solid var(--cyan);
+            color: var(--cyan);
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .replay-btn:hover { background: rgba(56, 189, 248, 0.15); }
     </style>
 </head>
 <body>
@@ -312,28 +336,33 @@
                     </table>
                 </div>
             </div>
-
-            <div style="margin-top: 20px;">
+                 <div style="margin-top: 20px;">
                 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
-                    <span style="font-size: 0.85rem; font-weight: 700; color: var(--text-silver);">📈 Live Ascent Trajectory Profile (Altitude vs. Time)</span>
-                    <span class="badge" id="targetStatusBadge">TARGET CHECK</span>
+                    <span style="font-size: 0.85rem; font-weight: 700; color: var(--text-silver);">📈 Live Ascent Trajectory &amp; Real-Time Flight Visualizer</span>
+                    <div style="display: flex; gap: 8px; align-items: center;">
+                        <button type="button" class="replay-btn" onclick="replayRocketAnimation()">🔄 Replay Launch</button>
+                        <span class="badge" id="targetStatusBadge">TARGET CHECK</span>
+                    </div>
                 </div>
-                <canvas id="trajectoryCanvas" width="1100" height="250"></canvas>
-            </div>
-
-            <div class="suggestion-box" id="diagBox" style="display: none;">
-                <div class="suggestion-title">⚠️ Engineering Diagnostics &amp; Optimization Remedies</div>
-                <ul class="diag-list" id="diagList"></ul>
+                <div class="viz-split">
+                    <canvas id="trajectoryCanvas" width="860" height="280"></canvas>
+                    <canvas id="rocketAnimCanvas" width="220" height="280"></canvas>
+                </div>
             </div>
 
             <div class="hazard-box" id="hazardBox">
                 <div class="hazard-title">☢️ Propellant Safety &amp; Handling Protocols</div>
                 <ul class="diag-list" id="hazardList"></ul>
             </div>
-        </div>
+       <div class="suggestion-box" id="diagBox" style="display: none;">
+                <div class="suggestion-title">⚠️ Engineering Diagnostics &amp; Optimization Remedies</div>
+                <ul class="diag-list" id="diagList"></ul>
+            </div>
+            <h2>🧪 Propellant Chemistry &amp; Rocket Sizing Controls</h2>
+
+            </div>
 
         <div class="card">
-            <h2>🧪 Propellant Chemistry &amp; Rocket Sizing Controls</h2>
             <p class="section-desc">Modify elemental reactants, subatomic balance, or vehicle geometry—or run the MDO Auto-Optimizer below.</p>
 
             <div class="action-zone">
@@ -598,11 +627,21 @@
     }
 
     function loadPresentationDemo() {
-        applyPreset('HYDROLOX');
-        document.getElementById('dry_mass_kg').value = 6.0;
-        document.getElementById('body_diameter_cm').value = 12.0;
-        document.getElementById('target_altitude_km').value = 25.0;
+        applyPreset('METHALOX');
+        document.getElementById('dry_mass_kg').value = 8.0;
+        document.getElementById('body_diameter_cm').value = 15.0;
+        document.getElementById('target_altitude_km').value = 35.0;
+        const refBox = document.querySelector('details.physics-ref');
+        if (refBox) refBox.open = true;
         autoOptimizeRocket();
+        const banner = document.getElementById('optSummaryBanner');
+        if (banner) {
+            banner.style.display = "block";
+            banner.style.borderColor = "#8b5cf6";
+            banner.innerHTML = `<strong>🎯 PRESENTATION DEMO LOADED:</strong> Configured a high-altitude <strong>Methalox (CH₄/O₂)</strong> sounding rocket targeting <strong>35.0 km</strong>, auto-optimized mass &amp; chamber pressure, and expanded the NASA Physics Reference below!`;
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
     }
 
     function runSimulation() {
@@ -815,6 +854,7 @@
         }
 
         drawTrajectory(trajectoryPoints, target_altitude_km * 1000, maxAlt);
+         startRocketAnimation(trajectoryPoints, burn_time_s, maxAlt, prop_key);
     }
 
     function clearFlightMetrics() {
@@ -832,7 +872,7 @@
         document.getElementById('statusSub').textContent = sub;
     }
 
-    function drawTrajectory(points, targetAltM, maxAltM) {
+  function drawTrajectory(points, targetAltM, maxAltM) {
         const canvas = document.getElementById('trajectoryCanvas');
         const ctx = canvas.getContext('2d');
         const w = canvas.width;
@@ -903,6 +943,129 @@
             simulationTimer = setTimeout(runSimulation, 200);
         });
     });
+
+   let animFrameId = null;
+    let lastSimData = null;
+
+    function startRocketAnimation(points, burnTimeS, maxAltM, propKey) {
+        if (animFrameId) cancelAnimationFrame(animFrameId);
+        lastSimData = { points, burnTimeS, maxAltM, propKey };
+        const canvas = document.getElementById('rocketAnimCanvas');
+        if (!canvas || points.length < 2) return;
+        const ctx = canvas.getContext('2d');
+        const totalFlightTime = points[points.length - 1].t;
+        const animDurationMs = Math.min(11000, Math.max(4500, totalFlightTime * 55));
+        const startTime = performance.now();
+
+        function renderFrame(now) {
+            const elapsed = now - startTime;
+            const progress = Math.min(1, elapsed / animDurationMs);
+            const simTime = progress * totalFlightTime;
+
+            let idx = 0;
+            while (idx < points.length - 2 && points[idx + 1].t < simTime) idx++;
+            const p1 = points[idx];
+            const p2 = points[idx + 1] || p1;
+            const segFrac = p2.t > p1.t ? (simTime - p1.t) / (p2.t - p1.t) : 0;
+            const curAlt = p1.alt + (p2.alt - p1.alt) * segFrac;
+            const curVel = p2.t > p1.t ? (p2.alt - p1.alt) / (p2.t - p1.t) : 0;
+
+            const w = canvas.width, h = canvas.height;
+            const skyRatio = Math.min(1, curAlt / Math.max(maxAltM, 1000));
+            const grad = ctx.createLinearGradient(0, 0, 0, h);
+            grad.addColorStop(0, skyRatio > 0.5 ? "#020617" : "#0f172a");
+            grad.addColorStop(1, "#1e293b");
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, w, h);
+
+            ctx.fillStyle = "rgba(248, 250, 252, 0.55)";
+            for (let s = 0; s < 14; s++) {
+                const sx = (s * 47 + 19) % w;
+                const sy = (s * 31 + 11) % (h - 50);
+                ctx.fillRect(sx, sy, 1.5, 1.5);
+            }
+
+            const groundY = h - 26;
+            const topPad = 36;
+            const ceiling = Math.max(maxAltM * 1.15, 500);
+            const rocketY = groundY - (curAlt / ceiling) * (groundY - topPad);
+            const centerX = w / 2;
+
+            ctx.fillStyle = "#334155";
+            ctx.fillRect(0, groundY, w, 26);
+            ctx.fillStyle = "#64748b";
+            ctx.fillRect(centerX - 24, groundY - 4, 48, 4);
+
+            const isBurning = simTime <= burnTimeS && progress < 0.98 && maxAltM > 5;
+            const crashed = progress >= 0.99 && maxAltM > 5;
+
+            if (crashed) {
+                for (let p = 0; p < 16; p++) {
+                    const angle = (Math.PI * p) / 15;
+                    const dist = 10 + (p % 4) * 9;
+                    ctx.fillStyle = p % 2 === 0 ? "#f97316" : "#94a3b8";
+                    ctx.beginPath();
+                    ctx.arc(centerX + Math.cos(angle) * dist * 1.4, groundY - Math.sin(angle) * dist, 4 + (p % 3), 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            } else {
+                ctx.save();
+                const shakeX = isBurning ? (Math.random() - 0.5) * 2.2 : 0;
+                ctx.translate(centerX + shakeX, rocketY);
+                const pitchAngle = curVel < -5 ? Math.min(Math.PI * 0.85, Math.abs(curVel) / 180) : 0;
+                ctx.rotate(pitchAngle);
+
+                if (isBurning) {
+                    const flameLen = 22 + Math.random() * 14;
+                    const fGrad = ctx.createLinearGradient(0, 6, 0, 6 + flameLen);
+                    fGrad.addColorStop(0, "#ffffff");
+                    fGrad.addColorStop(0.4, propKey === "HYDROLOX" ? "#38bdf8" : propKey === "COLD_GAS_N2" ? "#cbd5e1" : "#f97316");
+                    fGrad.addColorStop(1, "rgba(239, 68, 68, 0)");
+                    ctx.fillStyle = fGrad;
+                    ctx.beginPath();
+                    ctx.moveTo(-5, 6);
+                    ctx.lineTo(0, 6 + flameLen);
+                    ctx.lineTo(5, 6);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+
+                ctx.fillStyle = "#ef4444";
+                ctx.beginPath();
+                ctx.moveTo(-6, 4); ctx.lineTo(-12, 10); ctx.lineTo(-6, -2);
+                ctx.moveTo(6, 4); ctx.lineTo(12, 10); ctx.lineTo(6, -2);
+                ctx.fill();
+
+                ctx.fillStyle = "#f8fafc";
+                ctx.fillRect(-6, -22, 12, 26);
+                ctx.fillStyle = "#0284c7";
+                ctx.fillRect(-6, -12, 12, 5);
+
+                ctx.fillStyle = "#ef4444";
+                ctx.beginPath();
+                ctx.moveTo(-6, -22); ctx.lineTo(0, -34); ctx.lineTo(6, -22);
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+            }
+
+            const phaseText = crashed ? "💥 BALLISTIC IMPACT" : isBurning ? "🔥 ENGINE BURN" : curVel > 0 ? "🛰️ MECO COAST" : "🪂 FREEFALL DESCENT";
+            ctx.fillStyle = "#38bdf8";
+            ctx.font = "bold 11px monospace";
+            ctx.fillText(phaseText, 10, 18);
+            ctx.fillStyle = "#94a3b8";
+            ctx.fillText(`ALT: ${(curAlt / 1000).toFixed(2)} km | T+${simTime.toFixed(1)}s`, 10, 33);
+
+            if (progress < 1) animFrameId = requestAnimationFrame(renderFrame);
+        }
+        animFrameId = requestAnimationFrame(renderFrame);
+    }
+
+    function replayRocketAnimation() {
+        if (lastSimData) {
+            startRocketAnimation(lastSimData.points, lastSimData.burnTimeS, lastSimData.maxAltM, lastSimData.propKey);
+        }
+    }
 
     window.addEventListener('DOMContentLoaded', runSimulation);
 </script>
