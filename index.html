@@ -1530,19 +1530,21 @@ function renderBuildRoadmap(parts, pcMpa, tc, bodyCm, propKey, scaleKey) {
         return Array.from(tools);
     }
 
+    let assemblyDropAnimId = null;
+
     function renderAssemblyStep(stepNum) {
         if (!assemblyPartsCache || assemblyPartsCache.length < 7) return;
         const p0 = assemblyPartsCache[0], p1 = assemblyPartsCache[1], p2 = assemblyPartsCache[2];
         const p3 = assemblyPartsCache[3], p4 = assemblyPartsCache[4], p5 = assemblyPartsCache[5], p6 = assemblyPartsCache[6];
         const ordered = [p5, p4, p3, p6, p2, p1, p0];
         const stepLabels = [
-            { title: "Step 1 of 7 — De Laval Bell Nozzle Mounting", desc: `Position the ${p5.mat.name} bell nozzle (${p5.partMass} kg) onto the vertical assembly cradle and verify exit-cone concentricity.` },
-            { title: "Step 2 of 7 — Combustion Chamber Mate", desc: `Bolt and seal the ${p4.mat.name} combustion chamber (${p4.partMass} kg) onto the nozzle throat flange using high-temp metallic gaskets.` },
-            { title: "Step 3 of 7 — Thrust Structure Integration", desc: `Lower the ${p3.mat.name} thrust frame (${p3.partMass} kg) over the engine assembly to transfer axial liftoff loads into the airframe.` },
-            { title: "Step 4 of 7 — Fin / Landing Gear Alignment", desc: `Jig-align and fasten the ${p6.mat.name} ${VEHICLE_SCALES[assemblyScaleCache]?.hasLegs ? "landing legs & grid fins" : "stabilizer fins"} (${p6.partMass} kg) to ±0.25° aerodynamic symmetry.` },
-            { title: "Step 5 of 7 — Propellant Tankage Stacking", desc: `Mate the ${p2.mat.name} tank section (${p2.partMass} kg) to the interstage ring and pressure-check feedline fittings.` },
-            { title: "Step 6 of 7 — Avionics & Recovery Bay Wiring", desc: `Install the ${p1.mat.name} avionics bay (${p1.partMass} kg), flight computer, barometric altimeter, and dual-deploy parachute harness.` },
-            { title: "Step 7 of 7 — Ogive Nose Cone & Flight Closure", desc: `Lock the ${p0.mat.name} nose cone (${p0.partMass} kg) onto the forward bulkhead—vehicle assembly 100% complete and ready for range checkout.` }
+            { title: "Step 1 of 7 — De Laval Bell Nozzle Mounting", desc: `Lower the ${p5.mat.name} bell nozzle (${p5.partMass} kg) onto the alignment cradle and torque the base mount ring.`, action: "CRADLE LOCK" },
+            { title: "Step 2 of 7 — Combustion Chamber & Injector Mate", desc: `Hoist the ${p4.mat.name} combustion chamber (${p4.partMass} kg) onto the throat flange and torque 12 high-temp studs.`, action: "TORQUE FLANGE" },
+            { title: "Step 3 of 7 — Thrust Structure Integration", desc: `Weld and bolt the ${p3.mat.name} truss frame (${p3.partMass} kg) over the chamber to carry axial liftoff loads.`, action: "TIG WELD TRUSS" },
+            { title: "Step 4 of 7 — Fin / Landing Gear Jig Alignment", desc: `Clamp the ${p6.mat.name} ${VEHICLE_SCALES[assemblyScaleCache]?.hasLegs ? "landing legs & grid fins" : "stabilizer fins"} (${p6.partMass} kg) in the laser jig to ±0.25°.`, action: "LASER JIG LOCK" },
+            { title: "Step 5 of 7 — Propellant Tankage & Feedline Stack", desc: `Lower the ${p2.mat.name} tank hull (${p2.partMass} kg) with internal dome bulkheads and seal the main feedline.`, action: "SEAL FEEDLINE" },
+            { title: "Step 6 of 7 — Avionics & Dual-Deploy Parachute Bay", desc: `Install the ${p1.mat.name} avionics sled (${p1.partMass} kg), flight computer PCB, and drogue/main parachutes.`, action: "AVIONICS TEST" },
+            { title: "Step 7 of 7 — Ogive Nose Cone & Flight Closure", desc: `Seat the ${p0.mat.name} ogive nose cone (${p0.partMass} kg) onto the forward bulkhead and lock shear pins.`, action: "FLIGHT READY" }
         ];
 
         const activePart = ordered[stepNum - 1];
@@ -1559,41 +1561,23 @@ function renderBuildRoadmap(parts, pcMpa, tc, bodyCm, propKey, scaleKey) {
         else ppe.push("High-Pressure Hearing & Eye Protection");
         document.getElementById('assemblyPpeList').innerHTML = ppe.map(p => `<span class="ppe-pill">🦺 ${p}</span>`).join("");
 
-        const canvas = document.getElementById('assemblyCanvas');
-        if (!canvas) return;
-        const ctx = canvas.getContext('2d');
-        const w = canvas.width, h = canvas.height;
-        ctx.clearRect(0, 0, w, h);
+        if (assemblyDropAnimId) cancelAnimationFrame(assemblyDropAnimId);
+        const startT = performance.now();
+        const dropDuration = 580;
 
-        ctx.strokeStyle = "#334155";
-        ctx.lineWidth = 3;
-        ctx.strokeRect(42, 24, 18, h - 48);
-        ctx.fillStyle = "#475569";
-        ctx.fillRect(28, h - 28, 264, 10);
-
-        const cx = 175;
-        const stackGeom = [
-            { y: 282, h: 46, topW: 16, botW: 44, part: p5 },
-            { y: 250, h: 32, topW: 30, botW: 18, part: p4 },
-            { y: 214, h: 36, topW: 42, botW: 42, part: p3 },
-            { y: 222, h: 52, topW: 42, botW: 42, part: p6, isFin: true },
-            { y: 122, h: 92, topW: 42, botW: 42, part: p2 },
-            { y: 90, h: 32, topW: 42, botW: 42, part: p1 },
-            { y: 34, h: 56, topW: 0, botW: 42, part: p0 }
-        ];
-
-        for (let i = 0; i < stepNum; i++) {
-            const g = stackGeom[i];
-            const isNewest = (i === stepNum - 1);
-            ctx.save();
-            ctx.strokeStyle = isNewest ? "#4ade80" : g.part.mat.color;
-            ctx.fillStyle = g.part.mat.color + (isNewest ? "66" : "33");
-            ctx.lineWidth = isNewest ? 2.5 : 1.6;
-
-            if (g.isFin) {
+        function drawPartShape(ctx, cx, g) {
+            if (g.type === "fins") {
                 ctx.beginPath();
-                ctx.moveTo(cx - 21, g.y); ctx.lineTo(cx - 46, g.y + 52); ctx.lineTo(cx - 21, g.y + 40);
-                ctx.moveTo(cx + 21, g.y); ctx.lineTo(cx + 46, g.y + 52); ctx.lineTo(cx + 21, g.y + 40);
+                ctx.moveTo(cx - 24, g.y); ctx.lineTo(cx - 56, g.y + 54); ctx.lineTo(cx - 24, g.y + 42);
+                ctx.moveTo(cx + 24, g.y); ctx.lineTo(cx + 56, g.y + 54); ctx.lineTo(cx + 24, g.y + 42);
+                ctx.fill(); ctx.stroke();
+            } else if (g.type === "nose") {
+                ctx.beginPath();
+                ctx.moveTo(cx, g.y);
+                ctx.quadraticCurveTo(cx + 24, g.y + 24, cx + 24, g.y + g.h);
+                ctx.lineTo(cx - 24, g.y + g.h);
+                ctx.quadraticCurveTo(cx - 24, g.y + 24, cx, g.y);
+                ctx.closePath();
                 ctx.fill(); ctx.stroke();
             } else {
                 ctx.beginPath();
@@ -1604,22 +1588,131 @@ function renderBuildRoadmap(parts, pcMpa, tc, bodyCm, propKey, scaleKey) {
                 ctx.closePath();
                 ctx.fill(); ctx.stroke();
             }
-            if (isNewest) {
-                ctx.strokeStyle = "#4ade80";
-                ctx.setLineDash([4, 3]);
-                ctx.beginPath();
-                ctx.moveTo(60, g.y + g.h / 2);
-                ctx.lineTo(cx - 24, g.y + g.h / 2);
-                ctx.stroke();
-            }
-            ctx.restore();
         }
 
-        ctx.fillStyle = "#38bdf8";
-        ctx.font = "bold 11px monospace";
-        ctx.fillText(`GANTRY PROGRESS: ${stepNum}/7`, 72, 18);
+        function drawFrame(now) {
+            const tFrac = Math.min(1, (now - startT) / dropDuration);
+            const ease = 1 - Math.pow(1 - tFrac, 3);
+            const dropOffset = (1 - ease) * -42;
+
+            const canvas = document.getElementById('assemblyCanvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width, h = canvas.height;
+            ctx.clearRect(0, 0, w, h);
+
+            ctx.strokeStyle = "rgba(56, 189, 248, 0.08)";
+            ctx.lineWidth = 1;
+            for (let gx = 0; gx < w; gx += 16) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke(); }
+            for (let gy = 0; gy < h; gy += 16) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke(); }
+
+            const cx = 165;
+            ctx.fillStyle = "#1e293b";
+            ctx.fillRect(22, 22, 14, h - 46);
+            ctx.fillRect(22, 22, 185, 10);
+            ctx.fillStyle = "#475569";
+            ctx.fillRect(16, h - 24, 288, 10);
+            ctx.fillStyle = "#38bdf8";
+            ctx.fillRect(cx - 32, h - 28, 64, 4);
+
+            const stackGeom = [
+                { y: 286, h: 46, topW: 18, botW: 50, part: p5, type: "nozzle" },
+                { y: 252, h: 34, topW: 36, botW: 20, part: p4, type: "chamber" },
+                { y: 214, h: 38, topW: 48, botW: 48, part: p3, type: "frame" },
+                { y: 224, h: 54, topW: 48, botW: 48, part: p6, type: "fins" },
+                { y: 120, h: 94, topW: 48, botW: 48, part: p2, type: "tanks" },
+                { y: 86, h: 34, topW: 48, botW: 48, part: p1, type: "avionics" },
+                { y: 34, h: 52, topW: 0, botW: 48, part: p0, type: "nose" }
+            ];
+
+            for (let ghost = stepNum; ghost < 7; ghost++) {
+                ctx.save();
+                ctx.strokeStyle = "rgba(148, 163, 184, 0.22)";
+                ctx.fillStyle = "transparent";
+                ctx.setLineDash([3, 3]);
+                drawPartShape(ctx, cx, stackGeom[ghost]);
+                ctx.restore();
+            }
+
+            const activeGeom = stackGeom[stepNum - 1];
+            const hookY = activeGeom.y + dropOffset;
+            ctx.fillStyle = "#facc15";
+            ctx.fillRect(cx - 12, 20, 24, 13);
+            ctx.strokeStyle = "#facc15";
+            ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.moveTo(cx, 33); ctx.lineTo(cx, hookY); ctx.stroke();
+
+            let stackedMass = 0;
+            for (let i = 0; i < stepNum; i++) {
+                const g = stackGeom[i];
+                stackedMass += g.part.partMass;
+                const isNewest = (i === stepNum - 1);
+                const yOff = isNewest ? dropOffset : 0;
+
+                ctx.save();
+                ctx.translate(0, yOff);
+                const grad = ctx.createLinearGradient(cx - 25, g.y, cx + 25, g.y);
+                grad.addColorStop(0, g.part.mat.color + "66");
+                grad.addColorStop(0.5, g.part.mat.color + "22");
+                grad.addColorStop(1, g.part.mat.color + "77");
+                ctx.fillStyle = grad;
+                ctx.strokeStyle = isNewest ? "#4ade80" : g.part.mat.color;
+                ctx.lineWidth = isNewest ? 2.4 : 1.5;
+                drawPartShape(ctx, cx, g);
+
+                if (g.type === "tanks") {
+                    ctx.strokeStyle = "rgba(248, 250, 252, 0.55)";
+                    ctx.lineWidth = 1.2;
+                    ctx.beginPath(); ctx.roundRect(cx - 16, g.y + 7, 32, 36, 8); ctx.stroke();
+                    ctx.beginPath(); ctx.roundRect(cx - 16, g.y + 49, 32, 38, 8); ctx.stroke();
+                    ctx.fillStyle = "rgba(248, 250, 252, 0.75)";
+                    ctx.font = "bold 8px monospace";
+                    ctx.fillText("OX", cx - 6, g.y + 28);
+                    ctx.fillText("FUEL", cx - 10, g.y + 71);
+                } else if (g.type === "chamber") {
+                    ctx.fillStyle = "#fb923c";
+                    ctx.fillRect(cx - 10, g.y + 5, 20, 18);
+                    ctx.strokeStyle = "#fef08a";
+                    ctx.beginPath(); ctx.moveTo(cx - 10, g.y + 11); ctx.lineTo(cx + 10, g.y + 11); ctx.stroke();
+                } else if (g.type === "frame") {
+                    ctx.strokeStyle = "rgba(248, 250, 252, 0.45)";
+                    ctx.beginPath();
+                    ctx.moveTo(cx - 22, g.y); ctx.lineTo(cx + 22, g.y + g.h);
+                    ctx.moveTo(cx + 22, g.y); ctx.lineTo(cx - 22, g.y + g.h);
+                    ctx.stroke();
+                } else if (g.type === "avionics") {
+                    ctx.fillStyle = "#10b981";
+                    ctx.fillRect(cx - 15, g.y + 9, 13, 16);
+                    ctx.fillStyle = "#f97316";
+                    ctx.beginPath(); ctx.arc(cx + 8, g.y + 17, 7, 0, Math.PI * 2); ctx.fill();
+                }
+
+                if (isNewest) {
+                    if (tFrac > 0.78) {
+                        ctx.fillStyle = "#facc15";
+                        for (let s = 0; s < 7; s++) {
+                            ctx.fillRect(cx + (Math.random() - 0.5) * 48, g.y + g.h + (Math.random() - 0.5) * 10, 2.5, 2.5);
+                        }
+                    }
+                    ctx.fillStyle = "#4ade80";
+                    ctx.font = "bold 9px monospace";
+                    ctx.fillText(`◀ ${info.action}`, cx + 28, g.y + g.h / 2 + 3);
+                }
+                ctx.restore();
+            }
+
+            ctx.fillStyle = "#38bdf8";
+            ctx.font = "bold 10px monospace";
+            ctx.fillText(`STEP ${stepNum}/7 | STACKED: ${stackedMass.toFixed(1)} kg`, 44, 14);
+            ctx.fillStyle = "#94a3b8";
+            ctx.fillText(`PART: ${activePart.mat.short} (${activePart.partMass} kg)`, 44, h - 8);
+
+            if (tFrac < 1) assemblyDropAnimId = requestAnimationFrame(drawFrame);
+        }
+        assemblyDropAnimId = requestAnimationFrame(drawFrame);
     }
-   function drawRocketCadBlueprint(parts, bodyCm, scaleKey) {
+
+    function drawRocketCadBlueprint(parts, bodyCm, scaleKey) {
         const canvas = document.getElementById('rocketCadCanvas');
         if (!canvas) return;
         const ctx = canvas.getContext('2d');
