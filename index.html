@@ -284,8 +284,7 @@
             cursor: pointer;
         }
         .replay-btn:hover { background: rgba(56, 189, 248, 0.15); }
-    </style>
-    .strength-box {
+         .strength-box {
             background-color: #091e16;
             border-left: 4px solid var(--emerald);
             padding: 14px;
@@ -347,6 +346,8 @@
             font-weight: 600;
             width: 100%;
         }
+    </style>
+   
 </head>
 <body>
 
@@ -1319,7 +1320,7 @@ function evaluateEngineeringStrengths(ctx) {
         drawRocketCadBlueprint(resolvedParts, bodyCm, scaleKey);
     }
 
-    function drawRocketCadBlueprint(parts, bodyCm, scaleKey) {
+   function drawRocketCadBlueprint(parts, bodyCm, scaleKey) {
         const canvas = document.getElementById('rocketCadCanvas');
         if (!canvas) return;
         const ctx = canvas.getContext('2d');
@@ -1341,6 +1342,49 @@ function evaluateEngineeringStrengths(ctx) {
             { y: 32, h: 68, topW: 0, botW: 44, label: "1. Nose Cone", color: parts[0].mat.color },
             { y: 100, h: 36, topW: 44, botW: 44, label: "2. Avionics", color: parts[1].mat.color },
             { y: 136, h: 118, topW: 44, botW: 44, label: "3. Prop Tanks", color: parts[2].mat.color },
+            { y: 254, h: 42, topW: 44, botW: 44, label: "4. Thrust Frame", color: parts[3].mat.color },
+            { y: 296, h: 38, topW: 32, botW: 20, label: "5. Chamber", color: parts[4].mat.color },
+            { y: 334, h: 58, topW: 16, botW: 46, label: "6. Bell Nozzle", color: parts[5].mat.color }
+        ];
+
+        ctx.font = "10px monospace";
+        stages.forEach(s => {
+            ctx.fillStyle = s.color + "33";
+            ctx.strokeStyle = s.color;
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(cx - s.topW / 2, s.y);
+            ctx.lineTo(cx + s.topW / 2, s.y);
+            ctx.lineTo(cx + s.botW / 2, s.y + s.h);
+            ctx.lineTo(cx - s.botW / 2, s.y + s.h);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            const midY = s.y + s.h / 2;
+            ctx.strokeStyle = "#64748b";
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(cx + Math.max(s.topW, s.botW) / 2 + 4, midY);
+            ctx.lineTo(175, midY);
+            ctx.stroke();
+            ctx.fillStyle = "#f8fafc";
+            ctx.fillText(s.label, 178, midY + 3);
+        });
+
+        ctx.strokeStyle = parts[6].mat.color;
+        ctx.fillStyle = parts[6].mat.color + "44";
+        ctx.beginPath();
+        ctx.moveTo(cx - 22, 275); ctx.lineTo(cx - 48, 345); ctx.lineTo(cx - 22, 330);
+        ctx.moveTo(cx + 22, 275); ctx.lineTo(cx + 48, 345); ctx.lineTo(cx + 22, 330);
+        ctx.fill(); ctx.stroke();
+
+        ctx.fillStyle = "#38bdf8";
+        ctx.font = "bold 11px monospace";
+        ctx.fillText(`CAD BLUEPRINT: ${scaleKey}`, 12, 18);
+        ctx.fillStyle = "#94a3b8";
+        ctx.fillText(`BODY Ø: ${bodyCm} cm | ${parts[6].mat.short}`, 12, h - 10);
+    }
     function replayRocketAnimation() {
         if (lastSimData) {
             startRocketAnimation(lastSimData.points, lastSimData.burnTimeS, lastSimData.maxAltM, lastSimData.propKey);
