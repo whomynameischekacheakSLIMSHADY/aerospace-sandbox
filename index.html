@@ -368,6 +368,58 @@
             line-height: 1.45;
         }
         .build-step strong { color: var(--emerald); }
+        .assembly-bay {
+            margin-top: 20px;
+            background: #060d1a;
+            border: 1px solid var(--cyan);
+            border-radius: 10px;
+            padding: 16px;
+        }
+        .assembly-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+        .assembly-grid {
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            gap: 18px;
+            align-items: start;
+        }
+        @media (max-width: 820px) {
+            .assembly-grid { grid-template-columns: 1fr; }
+        }
+        .assembly-canvas {
+            width: 100%;
+            height: 360px;
+            background: #030712;
+            border: 1px solid var(--border-slate);
+            border-radius: 8px;
+            margin-top: 0;
+        }
+        .tool-pill {
+            display: inline-block;
+            background: rgba(56, 189, 248, 0.12);
+            border: 1px solid var(--cyan);
+            color: var(--text-silver);
+            padding: 5px 10px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            margin: 4px 6px 4px 0;
+        }
+        .ppe-pill {
+            display: inline-block;
+            background: rgba(249, 115, 22, 0.14);
+            border: 1px solid var(--amber);
+            color: #fdba74;
+            padding: 5px 10px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            margin: 4px 6px 4px 0;
+        }
     </style>
    
 </head>
@@ -505,8 +557,8 @@
                 <div class="input-group">
                     <label for="vehicle_scale">Vehicle Class &amp; Mission Scale</label>
                     <select id="vehicle_scale" class="scale-select" onchange="onVehicleScaleChange()">
-                        <option value="SOUNDING">Suborbital Sounding Rocket (10–35 km)</option>
-                        <option value="KARMAN">Kármán Line Meso-Rocket (100+ km Spaceflight)</option>
+                       <option value="IS_4FT">4-Foot IS Project Rocket (1.22 m Student Build)</option>
+                        <option value="SOUNDING" selected>Suborbital Sounding Rocket (10–35 km)</option>
                         <option value="SMALL_SAT">Small-Satellite Orbital Launcher (Electron Class)</option>
                         <option value="HEAVY_BOOSTER">Heavy Orbital Booster (Falcon 9 / Starship Class)</option>
                     </select>
@@ -540,8 +592,28 @@
                    </table>
                 </div>
             </div>
-
-            <div class="build-guide">
+<div class="assembly-bay">
+                <div class="assembly-header">
+                    <h3 style="margin:0; color:var(--cyan); font-size:1.05rem;">🏭 Virtual Assembly Bay &amp; Required Workshop Tooling</h3>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <button type="button" class="replay-btn" onclick="stepAssembly(-1)">◀ Prev</button>
+                        <button type="button" class="replay-btn" onclick="stepAssembly(1)">Next Step ▶</button>
+                        <button type="button" class="replay-btn" style="border-color:var(--emerald); color:var(--emerald);" onclick="autoAssembleRocket()">▶ Auto-Assemble</button>
+                    </div>
+                </div>
+                <div class="assembly-grid">
+                    <canvas id="assemblyCanvas" class="assembly-canvas" width="320" height="360"></canvas>
+                    <div>
+                        <div id="assemblyStepTitle" style="font-weight:800; color:var(--emerald); font-size:0.98rem; margin-bottom:6px;">Step 1 of 7</div>
+                        <div id="assemblyStepDesc" style="font-size:0.86rem; color:var(--text-silver); line-height:1.45; margin-bottom:12px;">-</div>
+                        <div style="font-size:0.78rem; font-weight:700; color:var(--cyan); text-transform:uppercase; margin-bottom:4px;">🔧 Required Workshop Tools (Auto-Matched to Materials):</div>
+                        <div id="assemblyToolsList" style="margin-bottom:10px;"></div>
+                        <div style="font-size:0.78rem; font-weight:700; color:var(--amber); text-transform:uppercase; margin-bottom:4px;">🦺 Mandatory Safety PPE &amp; Range Gear:</div>
+                        <div id="assemblyPpeList"></div>
+                    </div>
+                </div>
+            </div>
+<div class="build-guide">
                 <h3>🛠️ Step-by-Step Aerospace Manufacturing, Integration &amp; Static-Fire Roadmap</h3>
                 <div id="buildRoadmapList"></div>
                 <p style="font-size: 0.76rem; color: var(--text-dark); margin: 8px 0 0 0;">
@@ -1265,6 +1337,7 @@ function evaluateEngineeringStrengths(ctx) {
     ];
 
     const VEHICLE_SCALES = {
+        IS_4FT: { dryKg: 5.5, wetKg: 11.5, bodyCm: 10.2, throatMm: 12.0, targetKm: 3.5, hasLegs: false },
         SOUNDING: { dryKg: 8.0, wetKg: 24.0, bodyCm: 15.0, throatMm: 16.0, targetKm: 35.0, hasLegs: false },
         KARMAN: { dryKg: 65.0, wetKg: 290.0, bodyCm: 32.0, throatMm: 42.0, targetKm: 105.0, hasLegs: false },
         SMALL_SAT: { dryKg: 950.0, wetKg: 12500.0, bodyCm: 120.0, throatMm: 165.0, targetKm: 180.0, hasLegs: false },
@@ -1349,6 +1422,7 @@ function evaluateEngineeringStrengths(ctx) {
         document.getElementById('bomTotalCostBadge').textContent = `$${totalCost.toLocaleString(undefined, { maximumFractionDigits: 0 })} USD`;
         drawRocketCadBlueprint(resolvedParts, bodyCm, scaleKey);
          renderBuildRoadmap(resolvedParts, pcMpa, tc, bodyCm, propKey, scaleKey);
+        initAssemblyBay(resolvedParts, propKey, scaleKey);    
     }
 function renderBuildRoadmap(parts, pcMpa, tc, bodyCm, propKey, scaleKey) {
         const container = document.getElementById('buildRoadmapList');
@@ -1395,6 +1469,155 @@ function renderBuildRoadmap(parts, pcMpa, tc, bodyCm, propKey, scaleKey) {
                 <strong>${s.title}:</strong> ${s.detail}
             </div>
         `).join("");
+    }
+    let assemblyPartsCache = [];
+    let assemblyPropCache = "HYDROLOX";
+    let assemblyScaleCache = "SOUNDING";
+    let currentAssemblyStep = 7;
+    let assemblyAutoTimer = null;
+
+    function initAssemblyBay(parts, propKey, scaleKey) {
+        assemblyPartsCache = parts;
+        assemblyPropCache = propKey;
+        assemblyScaleCache = scaleKey;
+        if (!assemblyAutoTimer) {
+            renderAssemblyStep(currentAssemblyStep);
+        }
+    }
+
+    function stepAssembly(delta) {
+        if (assemblyAutoTimer) {
+            clearInterval(assemblyAutoTimer);
+            assemblyAutoTimer = null;
+        }
+        currentAssemblyStep = Math.max(1, Math.min(7, currentAssemblyStep + delta));
+        renderAssemblyStep(currentAssemblyStep);
+    }
+
+    function autoAssembleRocket() {
+        if (assemblyAutoTimer) clearInterval(assemblyAutoTimer);
+        currentAssemblyStep = 1;
+        renderAssemblyStep(currentAssemblyStep);
+        assemblyAutoTimer = setInterval(() => {
+            if (currentAssemblyStep >= 7) {
+                clearInterval(assemblyAutoTimer);
+                assemblyAutoTimer = null;
+                return;
+            }
+            currentAssemblyStep++;
+            renderAssemblyStep(currentAssemblyStep);
+        }, 900);
+    }
+
+    function getToolsForMaterial(matName, propKey) {
+        const tools = new Set(["Digital Calipers (±0.02 mm)", "Calibrated Torque Wrench"]);
+        if (matName.includes("Carbon")) {
+            tools.add("Vacuum Bagging & Resin Infusion Pump");
+            tools.add("Diamond-Grit Composite Cutter");
+        } else if (matName.includes("Steel") || matName.includes("Titanium") || matName.includes("Inconel")) {
+            tools.add("Argon TIG Orbital Welder");
+            tools.add("Carbide CNC Lathe & Boring Bar");
+        } else {
+            tools.add("3-Axis CNC Mill / Lathe");
+            tools.add("Deburring & Anodizing Kit");
+        }
+        if (propKey !== "COLD_GAS_N2") {
+            tools.add("ASME Hydrostatic Proof Pump");
+            tools.add("DAQ Pressure & Thermocouple Logger");
+        } else {
+            tools.add("Regulated N₂ Fill Manifold & Relief Valve");
+        }
+        return Array.from(tools);
+    }
+
+    function renderAssemblyStep(stepNum) {
+        if (!assemblyPartsCache || assemblyPartsCache.length < 7) return;
+        const p0 = assemblyPartsCache[0], p1 = assemblyPartsCache[1], p2 = assemblyPartsCache[2];
+        const p3 = assemblyPartsCache[3], p4 = assemblyPartsCache[4], p5 = assemblyPartsCache[5], p6 = assemblyPartsCache[6];
+        const ordered = [p5, p4, p3, p6, p2, p1, p0];
+        const stepLabels = [
+            { title: "Step 1 of 7 — De Laval Bell Nozzle Mounting", desc: `Position the ${p5.mat.name} bell nozzle (${p5.partMass} kg) onto the vertical assembly cradle and verify exit-cone concentricity.` },
+            { title: "Step 2 of 7 — Combustion Chamber Mate", desc: `Bolt and seal the ${p4.mat.name} combustion chamber (${p4.partMass} kg) onto the nozzle throat flange using high-temp metallic gaskets.` },
+            { title: "Step 3 of 7 — Thrust Structure Integration", desc: `Lower the ${p3.mat.name} thrust frame (${p3.partMass} kg) over the engine assembly to transfer axial liftoff loads into the airframe.` },
+            { title: "Step 4 of 7 — Fin / Landing Gear Alignment", desc: `Jig-align and fasten the ${p6.mat.name} ${VEHICLE_SCALES[assemblyScaleCache]?.hasLegs ? "landing legs & grid fins" : "stabilizer fins"} (${p6.partMass} kg) to ±0.25° aerodynamic symmetry.` },
+            { title: "Step 5 of 7 — Propellant Tankage Stacking", desc: `Mate the ${p2.mat.name} tank section (${p2.partMass} kg) to the interstage ring and pressure-check feedline fittings.` },
+            { title: "Step 6 of 7 — Avionics & Recovery Bay Wiring", desc: `Install the ${p1.mat.name} avionics bay (${p1.partMass} kg), flight computer, barometric altimeter, and dual-deploy parachute harness.` },
+            { title: "Step 7 of 7 — Ogive Nose Cone & Flight Closure", desc: `Lock the ${p0.mat.name} nose cone (${p0.partMass} kg) onto the forward bulkhead—vehicle assembly 100% complete and ready for range checkout.` }
+        ];
+
+        const activePart = ordered[stepNum - 1];
+        const info = stepLabels[stepNum - 1];
+        document.getElementById('assemblyStepTitle').textContent = info.title;
+        document.getElementById('assemblyStepDesc').textContent = info.desc;
+
+        const tools = getToolsForMaterial(activePart.mat.name, assemblyPropCache);
+        document.getElementById('assemblyToolsList').innerHTML = tools.map(t => `<span class="tool-pill">🔧 ${t}</span>`).join("");
+
+        const ppe = ["ANSI Z87.1 Impact Safety Glasses", "Cut-Resistant Kevlar Gloves"];
+        if (activePart.mat.name.includes("Carbon")) ppe.push("NIOSH P100 Respirator (Composite Dust/Fumes)");
+        if (assemblyPropCache !== "COLD_GAS_N2") ppe.push("Cryo Face Shield & Apron + Blast Bunker");
+        else ppe.push("High-Pressure Hearing & Eye Protection");
+        document.getElementById('assemblyPpeList').innerHTML = ppe.map(p => `<span class="ppe-pill">🦺 ${p}</span>`).join("");
+
+        const canvas = document.getElementById('assemblyCanvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const w = canvas.width, h = canvas.height;
+        ctx.clearRect(0, 0, w, h);
+
+        ctx.strokeStyle = "#334155";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(42, 24, 18, h - 48);
+        ctx.fillStyle = "#475569";
+        ctx.fillRect(28, h - 28, 264, 10);
+
+        const cx = 175;
+        const stackGeom = [
+            { y: 282, h: 46, topW: 16, botW: 44, part: p5 },
+            { y: 250, h: 32, topW: 30, botW: 18, part: p4 },
+            { y: 214, h: 36, topW: 42, botW: 42, part: p3 },
+            { y: 222, h: 52, topW: 42, botW: 42, part: p6, isFin: true },
+            { y: 122, h: 92, topW: 42, botW: 42, part: p2 },
+            { y: 90, h: 32, topW: 42, botW: 42, part: p1 },
+            { y: 34, h: 56, topW: 0, botW: 42, part: p0 }
+        ];
+
+        for (let i = 0; i < stepNum; i++) {
+            const g = stackGeom[i];
+            const isNewest = (i === stepNum - 1);
+            ctx.save();
+            ctx.strokeStyle = isNewest ? "#4ade80" : g.part.mat.color;
+            ctx.fillStyle = g.part.mat.color + (isNewest ? "66" : "33");
+            ctx.lineWidth = isNewest ? 2.5 : 1.6;
+
+            if (g.isFin) {
+                ctx.beginPath();
+                ctx.moveTo(cx - 21, g.y); ctx.lineTo(cx - 46, g.y + 52); ctx.lineTo(cx - 21, g.y + 40);
+                ctx.moveTo(cx + 21, g.y); ctx.lineTo(cx + 46, g.y + 52); ctx.lineTo(cx + 21, g.y + 40);
+                ctx.fill(); ctx.stroke();
+            } else {
+                ctx.beginPath();
+                ctx.moveTo(cx - g.topW / 2, g.y);
+                ctx.lineTo(cx + g.topW / 2, g.y);
+                ctx.lineTo(cx + g.botW / 2, g.y + g.h);
+                ctx.lineTo(cx - g.botW / 2, g.y + g.h);
+                ctx.closePath();
+                ctx.fill(); ctx.stroke();
+            }
+            if (isNewest) {
+                ctx.strokeStyle = "#4ade80";
+                ctx.setLineDash([4, 3]);
+                ctx.beginPath();
+                ctx.moveTo(60, g.y + g.h / 2);
+                ctx.lineTo(cx - 24, g.y + g.h / 2);
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        ctx.fillStyle = "#38bdf8";
+        ctx.font = "bold 11px monospace";
+        ctx.fillText(`GANTRY PROGRESS: ${stepNum}/7`, 72, 18);
     }
    function drawRocketCadBlueprint(parts, bodyCm, scaleKey) {
         const canvas = document.getElementById('rocketCadCanvas');
