@@ -285,6 +285,18 @@
             cursor: pointer;
         }
         .replay-btn:hover { background: rgba(56, 189, 248, 0.15); }
+        @media print {
+            body { background: #fff !important; color: #111 !important; padding: 0; }
+            .container { max-width: none; }
+            header { border-bottom-color: #94a3b8; }
+            .card { background: #fff !important; color: #111 !important; border: 1px solid #94a3b8; box-shadow: none; break-inside: avoid; }
+            .action-zone, .replay-btn, .viz-split, .physics-ref, .assembly-bay, .studentToolsDrawer,
+            .trigger-btn, .opt-banner, button { display: none !important; }
+            .metric-table td, .bom-table td { border-bottom-color: #cbd5e1; }
+            .metric-table td:last-child, .bom-table td, .bom-table th { color: #111 !important; }
+            canvas { border: 1px solid #94a3b8; }
+            .year-plan-grid { grid-template-columns: repeat(2, 1fr); }
+        }
         .mode-control-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
@@ -328,6 +340,32 @@
             margin: 0 0 6px;
             color: var(--emerald);
             font-size: 1rem;
+        }
+        .advanced-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr));
+            gap: 16px;
+        }
+        .advanced-panel {
+            background: var(--panel-slate);
+            border: 1px solid var(--border-slate);
+            border-radius: 8px;
+            padding: 14px;
+        }
+        .advanced-panel h3 {
+            margin: 0 0 10px;
+            color: var(--cyan);
+            font-size: 1rem;
+        }
+        .feature-note {
+            color: var(--text-dark);
+            font-size: 0.78rem;
+            line-height: 1.45;
+        }
+        .telemetry-status {
+            color: var(--emerald);
+            font-size: 0.82rem;
+            font-weight: 700;
         }
         .year-plan-grid {
             display: grid;
@@ -542,6 +580,8 @@
                         <tr><td>Ideal Tsiolkovsky Delta-V</td><td id="resDeltaV">-</td></tr>
                         <tr><td>Simulated Peak Apogee</td><td id="resApogee">-</td></tr>
                         <tr><td>Max Flight Velocity</td><td id="resMaxVel">-</td></tr>
+                        <tr><td>10-ft (3.05 m) Rail Exit Velocity</td><td id="resRailExit">-</td></tr>
+                        <tr><td>CG / CP Stability Margin</td><td id="resStability">-</td></tr>
                     </table>
                 </div>
             </div>
@@ -550,6 +590,7 @@
                     <span style="font-size: 0.85rem; font-weight: 700; color: var(--text-silver);">📈 Live Ascent Trajectory &amp; Real-Time Flight Visualizer</span>
                     <div style="display: flex; gap: 8px; align-items: center;">
                         <button type="button" class="replay-btn" onclick="replayRocketAnimation()">🔄 Replay Launch</button>
+                        <button type="button" class="replay-btn" onclick="window.print()">🖨️ Print Engineering Spec</button>
                         <span class="badge" id="targetStatusBadge">TARGET CHECK</span>
                     </div>
                 </div>
@@ -573,7 +614,52 @@
             </div>
         </div>
 
-        <div class="card">
+         <div class="card">
+             <h2>🧭 Advanced Flight, Telemetry &amp; Fleet Lab</h2>
+             <p class="section-desc">Conceptual extension tools for classroom analysis. Orbital two-stage and 6-DOF outputs are not flight-authorization or hardware-control functions.</p>
+             <div class="advanced-grid">
+                 <section class="advanced-panel">
+                     <h3>Two-Stage / Gravity-Turn Study</h3>
+                     <div class="form-row">
+                         <div class="input-group"><label for="stageOneDv">Stage 1 Delta-V (m/s)</label><input type="number" id="stageOneDv" value="2400" min="0" max="5000"></div>
+                         <div class="input-group"><label for="stageTwoDv">Stage 2 Delta-V (m/s)</label><input type="number" id="stageTwoDv" value="5400" min="0" max="10000"></div>
+                         <div class="input-group"><label for="simWindMs">Altitude-Mean Wind (m/s)</label><input type="number" id="simWindMs" value="3" min="-60" max="60" step="0.5"></div>
+                         <div class="input-group"><label for="simRuns">Monte Carlo Runs</label><input type="number" id="simRuns" value="250" min="25" max="2000" step="25"></div>
+                     </div>
+                     <button type="button" class="replay-btn" onclick="runAdvancedFlightStudy()">Run Concept Study</button>
+                     <div id="advancedFlightResult" class="feature-note" style="margin-top:10px;">-</div>
+                     <canvas id="advancedFlightCanvas" width="700" height="260"></canvas>
+                 </section>
+
+                 <section class="advanced-panel">
+                     <h3>Post-Flight Altimeter Overlay</h3>
+                     <div class="input-group"><label for="telemetryCsv">CSV: time_s,altitude_m (one row per sample)</label>
+                         <textarea id="telemetryCsv" rows="5" style="resize:vertical;background:var(--bg-slate);border:1px solid var(--border-slate);color:white;border-radius:6px;padding:8px;"></textarea>
+                     </div>
+                     <button type="button" class="replay-btn" onclick="loadAltimeterCsv()">Overlay Telemetry</button>
+                     <button type="button" class="replay-btn" onclick="clearAltimeterCsv()">Clear</button>
+                     <canvas id="postFlightCanvas" width="700" height="260"></canvas>
+                 </section>
+
+                 <section class="advanced-panel">
+                     <h3>3D CAD Cutaway</h3>
+                     <canvas id="threeCadCanvas" width="700" height="280" style="height:280px;"></canvas>
+                     <div class="feature-note" id="threeCadStatus">Loading interactive CAD fallback...</div>
+                 </section>
+
+                 <section class="advanced-panel">
+                     <h3>Hardware Telemetry (Web Serial)</h3>
+                     <div class="telemetry-status" id="serialStatus">Not connected</div>
+                     <button type="button" class="replay-btn" onclick="connectSerial()">Connect USB Device</button>
+                     <button type="button" class="replay-btn" onclick="disconnectSerial()">Disconnect</button>
+                     <button type="button" class="replay-btn" onclick="saveFleetProfile()">Save Fleet Profile</button>
+                     <canvas id="serialCanvas" width="700" height="260"></canvas>
+                     <div class="feature-note" id="fleetProfiles">Saved profiles: 0</div>
+                 </section>
+             </div>
+         </div>
+
+         <div class="card">
             <h2>🧪 Propellant Chemistry &amp; Rocket Sizing Controls</h2>
             <p class="section-desc">Modify elemental reactants, subatomic balance, or vehicle geometry—or run the MDO Auto-Optimizer below.</p>
             <div class="action-zone">
@@ -670,6 +756,9 @@
                     <div class="input-group"><label for="dry_mass_kg">Dry Airframe Mass (kg)</label><input type="number" id="dry_mass_kg" value="7.0" min="0.2" max="40000" step="0.5"></div>
                     <div class="input-group"><label for="body_diameter_cm">Rocket Body Diameter (cm)</label><input type="number" id="body_diameter_cm" value="14.0" min="2.5" max="500" step="0.5"></div>
                     <div class="input-group"><label for="target_altitude_km">Target Apogee (km)</label><input type="number" id="target_altitude_km" value="5.0" min="0.1" max="200" step="0.5"></div>
+                    <div class="input-group"><label for="measured_cg_cm">Measured CG from Nose (cm)</label><input type="number" id="measured_cg_cm" value="72.0" min="1" max="500" step="0.5"></div>
+                    <div class="input-group"><label for="estimated_cp_cm">Estimated CP from Nose (cm)</label><input type="number" id="estimated_cp_cm" value="82.0" min="1" max="500" step="0.5"></div>
+                    <div class="input-group"><label for="launch_rail_m">Launch-Rail Length (m)</label><input type="number" id="launch_rail_m" value="3.05" min="0.5" max="30" step="0.05"></div>
                 </div>
             </div>
         </div>
@@ -853,6 +942,363 @@
         const parsed = parseFloat(el.value);
         return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
     }
+
+     let postFlightSamples = [];
+
+     function drawAdvancedCanvas(points, windRuns) {
+         const canvas = document.getElementById('advancedFlightCanvas');
+         if (!canvas) return;
+         const ctx = canvas.getContext('2d');
+         const w = canvas.width, h = canvas.height;
+         ctx.clearRect(0, 0, w, h);
+         ctx.fillStyle = "#0f172a"; ctx.fillRect(0, 0, w, h);
+         ctx.strokeStyle = "rgba(56,189,248,.18)";
+         for (let x = 40; x < w; x += 55) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+         for (let y = 20; y < h; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+
+         const maxX = Math.max(1000, ...points.map(p => Math.abs(p.x)));
+         const maxY = Math.max(1000, ...points.map(p => p.alt));
+         ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2;
+         ctx.beginPath();
+         points.forEach((p, i) => {
+             const x = w / 2 + (p.x / maxX) * (w * 0.42);
+             const y = h - 20 - (p.alt / maxY) * (h - 40);
+             if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+         });
+         ctx.stroke();
+
+         ctx.fillStyle = "#94a3b8"; ctx.font = "11px monospace";
+         ctx.fillText(`Concept gravity-turn | ${points.length} samples | downrange ${Math.max(...points.map(p => p.x)).toFixed(0)} m`, 12, 16);
+         ctx.fillStyle = "#4ade80";
+         windRuns.forEach((run, i) => {
+             ctx.fillRect(w / 2 + (run / maxX) * (w * 0.42), h - 18 - (i % 3), 2, 2);
+         });
+     }
+
+     function runAdvancedFlightStudy() {
+         const stageOneDv = Math.max(0, getSafeNumber('stageOneDv', 2400));
+         const stageTwoDv = Math.max(0, getSafeNumber('stageTwoDv', 5400));
+         const wind = getSafeNumber('simWindMs', 3);
+         const runs = Math.max(25, Math.min(2000, Math.round(getSafeNumber('simRuns', 250))));
+         const points = [];
+         const totalDv = stageOneDv + stageTwoDv;
+         const missionScale = Math.max(0.1, totalDv / 7800);
+         const peakAltM = 220000 * Math.min(1.2, missionScale);
+         for (let t = 0; t <= 620; t += 5) {
+             const fraction = t / 620;
+             const altitudeShape = Math.sin(Math.min(1, fraction) * Math.PI);
+             const altitude = peakAltM * Math.pow(Math.max(0, altitudeShape), 0.78);
+             const downrange = fraction < 0.18
+                 ? 45000 * fraction / 0.18
+                 : 45000 + (fraction - 0.18) * 180000;
+             points.push({ x: downrange + wind * t * 0.4, alt: altitude });
+         }
+
+         const windRuns = [];
+         let sumImpact = 0;
+         for (let i = 0; i < runs; i++) {
+             const randomWind = wind + (Math.random() + Math.random() + Math.random() - 1.5) * 12;
+             const dispersion = randomWind * (20 + Math.random() * 18);
+             windRuns.push(dispersion);
+             sumImpact += dispersion;
+         }
+         const meanImpact = sumImpact / runs;
+         const spread = Math.sqrt(windRuns.reduce((s, v) => s + (v - meanImpact) ** 2, 0) / runs);
+         document.getElementById('advancedFlightResult').innerHTML =
+             `<strong>${totalDv.toFixed(0)} m/s conceptual total Delta-V.</strong> ` +
+             `Estimated peak: ${(Math.max(...points.map(p => p.alt)) / 1000).toFixed(1)} km. ` +
+             `Monte Carlo mean drift: ${meanImpact.toFixed(0)} m; 1σ dispersion: ${spread.toFixed(0)} m. ` +
+             `<span style="color:var(--amber)">Concept only—not orbital or landing authorization.</span>`;
+         drawAdvancedCanvas(points, windRuns);
+     }
+
+     function parseAltimeterCsv(text) {
+         return text.split(/\r?\n/)
+             .map(line => line.trim())
+             .filter(Boolean)
+             .slice(text.toLowerCase().includes("time") ? 1 : 0)
+             .map(line => line.split(/[,\s]+/).map(Number))
+             .filter(v => v.length >= 2 && Number.isFinite(v[0]) && Number.isFinite(v[1]))
+             .map(v => ({ t: v[0], alt: v[1] }));
+     }
+
+     function loadAltimeterCsv() {
+         postFlightSamples = parseAltimeterCsv(document.getElementById('telemetryCsv').value);
+         if (!postFlightSamples.length) {
+             document.getElementById('postFlightCanvas').getContext('2d').clearRect(0, 0, 700, 260);
+             return;
+         }
+         drawPostFlightOverlay(lastSimData ? lastSimData.points : []);
+     }
+
+     function clearAltimeterCsv() {
+         postFlightSamples = [];
+         document.getElementById('telemetryCsv').value = "";
+         const canvas = document.getElementById('postFlightCanvas');
+         canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+     }
+
+     function drawPostFlightOverlay(predictedPoints) {
+         const canvas = document.getElementById('postFlightCanvas');
+         if (!canvas) return;
+         const ctx = canvas.getContext('2d');
+         const w = canvas.width, h = canvas.height;
+         ctx.clearRect(0, 0, w, h);
+         ctx.fillStyle = "#0f172a"; ctx.fillRect(0, 0, w, h);
+         const predicted = predictedPoints || (typeof trajectoryPoints !== "undefined" ? [] : []);
+         const all = predicted.concat(postFlightSamples);
+         const maxT = Math.max(1, ...all.map(p => p.t));
+         const maxAlt = Math.max(100, ...all.map(p => p.alt));
+         ctx.strokeStyle = "rgba(148,163,184,.18)";
+         for (let i = 0; i <= 5; i++) {
+             const y = 20 + (h - 40) * i / 5;
+             ctx.beginPath(); ctx.moveTo(45, y); ctx.lineTo(w - 15, y); ctx.stroke();
+         }
+         ctx.font = "11px monospace"; ctx.fillStyle = "#94a3b8";
+         ctx.fillText("Predicted", 12, 16); ctx.fillStyle = "#38bdf8"; ctx.fillRect(76, 9, 20, 3);
+         ctx.fillStyle = "#94a3b8"; ctx.fillText("Actual", 104, 16); ctx.fillStyle = "#4ade80"; ctx.fillRect(150, 9, 20, 3);
+
+         if (predicted.length > 1) {
+             ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2; ctx.beginPath();
+             predicted.forEach((p, i) => {
+                 const x = 45 + (p.t / maxT) * (w - 60);
+                 const y = h - 20 - (p.alt / maxAlt) * (h - 50);
+                 if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+             }); ctx.stroke();
+         }
+         if (postFlightSamples.length > 1) {
+             ctx.strokeStyle = "#4ade80"; ctx.lineWidth = 2; ctx.beginPath();
+             postFlightSamples.forEach((p, i) => {
+                 const x = 45 + (p.t / maxT) * (w - 60);
+                 const y = h - 20 - (p.alt / maxAlt) * (h - 50);
+                 if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+             }); ctx.stroke();
+         }
+         ctx.fillStyle = "#94a3b8";
+         ctx.fillText(`${maxAlt.toFixed(0)} m max`, 12, h - 8);
+     }
+
+     let serialPort = null;
+     let serialReader = null;
+     let serialKeepReading = false;
+     let serialSamples = [];
+
+     async function connectSerial() {
+         if (!("serial" in navigator)) {
+             document.getElementById('serialStatus').textContent = "Web Serial unavailable: use Chrome/Edge and HTTPS.";
+             return;
+         }
+         try {
+             serialPort = await navigator.serial.requestPort();
+             await serialPort.open({ baudRate: 115200 });
+             serialKeepReading = true;
+             document.getElementById('serialStatus').textContent = "Connected";
+             serialReader = serialPort.readable.getReader();
+             serialReadLoop();
+         } catch (error) {
+             document.getElementById('serialStatus').textContent = `Connection: ${error.message}`;
+         }
+     }
+
+     async function serialReadLoop() {
+         const decoder = new TextDecoder();
+         let buffer = "";
+         try {
+             while (serialKeepReading && serialReader) {
+                 const { value, done } = await serialReader.read();
+                 if (done) break;
+                 buffer += decoder.decode(value, { stream: true });
+                 let newline = buffer.indexOf("\n");
+                 while (newline >= 0) {
+                     const line = buffer.slice(0, newline).trim();
+                     buffer = buffer.slice(newline + 1);
+                     ingestSerialLine(line);
+                     newline = buffer.indexOf("\n");
+                 }
+             }
+         } catch (error) {
+             document.getElementById('serialStatus').textContent = `Read error: ${error.message}`;
+         }
+     }
+
+     function ingestSerialLine(line) {
+         let data = null;
+         try { data = JSON.parse(line); } catch (_) {
+             const values = line.split(/[,\s]+/).map(Number);
+             if (values.length >= 2 && values.every(Number.isFinite)) data = { t: values[0], alt: values[1] };
+         }
+         if (!data) return;
+         const t = Number(data.t ?? data.time_s ?? serialSamples.length);
+         const alt = Number(data.alt ?? data.altitude_m);
+         if (!Number.isFinite(t) || !Number.isFinite(alt)) return;
+         serialSamples.push({ t, alt });
+         if (serialSamples.length > 1200) serialSamples.shift();
+         drawSerialCanvas();
+     }
+
+     function drawSerialCanvas() {
+         const canvas = document.getElementById('serialCanvas');
+         if (!canvas) return;
+         const ctx = canvas.getContext('2d');
+         const w = canvas.width, h = canvas.height;
+         ctx.clearRect(0, 0, w, h);
+         ctx.fillStyle = "#0f172a"; ctx.fillRect(0, 0, w, h);
+         if (!serialSamples.length) return;
+         const maxT = Math.max(1, ...serialSamples.map(p => p.t));
+         const maxAlt = Math.max(100, ...serialSamples.map(p => p.alt));
+         ctx.strokeStyle = "#4ade80"; ctx.lineWidth = 2; ctx.beginPath();
+         serialSamples.forEach((p, i) => {
+             const x = 45 + (p.t / maxT) * (w - 60);
+             const y = h - 20 - (p.alt / maxAlt) * (h - 45);
+             if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+         });
+         ctx.stroke();
+         ctx.fillStyle = "#94a3b8"; ctx.font = "11px monospace";
+         ctx.fillText(`${serialSamples.length} samples | max ${maxAlt.toFixed(1)} m`, 12, 16);
+     }
+
+     async function disconnectSerial() {
+         serialKeepReading = false;
+         if (serialReader) {
+             try { await serialReader.cancel(); } catch (_) {}
+             serialReader = null;
+         }
+         if (serialPort) {
+             try { await serialPort.close(); } catch (_) {}
+             serialPort = null;
+         }
+         document.getElementById('serialStatus').textContent = "Disconnected";
+     }
+
+     function saveFleetProfile() {
+         let profiles = [];
+         try { profiles = JSON.parse(localStorage.getItem('aeroFleetProfiles') || '[]'); } catch (_) {}
+         const profile = {
+             savedAt: new Date().toISOString(),
+             bodyCm: getSafeNumber('body_diameter_cm', 14),
+             wetKg: getSafeNumber('liftoff_mass_kg', 18),
+             dryKg: getSafeNumber('dry_mass_kg', 7),
+             targetKm: getSafeNumber('target_altitude_km', 5),
+             predicted: lastSimData ? lastSimData.points.map(p => ({ t: p.t, alt: p.alt })) : [],
+             actual: postFlightSamples.slice()
+         };
+         profiles.push(profile);
+         if (profiles.length > 20) profiles.shift();
+         localStorage.setItem('aeroFleetProfiles', JSON.stringify(profiles));
+         refreshFleetProfiles();
+     }
+
+     function refreshFleetProfiles() {
+         let count = 0;
+         try { count = JSON.parse(localStorage.getItem('aeroFleetProfiles') || '[]').length; } catch (_) {}
+         document.getElementById('fleetProfiles').textContent = `Saved profiles: ${count} (device-local only)`;
+     }
+
+     let cadThree = null;
+     let cadAngle = 0.5;
+     let cadDragging = false;
+     let cadLastX = 0;
+
+     function initInteractiveCad() {
+         const canvas = document.getElementById('threeCadCanvas');
+         const status = document.getElementById('threeCadStatus');
+         if (!canvas) return;
+         canvas.addEventListener('pointerdown', event => {
+             cadDragging = true;
+             cadLastX = event.clientX;
+             canvas.setPointerCapture(event.pointerId);
+         });
+         canvas.addEventListener('pointermove', event => {
+             if (!cadDragging) return;
+             cadAngle += (event.clientX - cadLastX) * 0.012;
+             cadLastX = event.clientX;
+         });
+         canvas.addEventListener('pointerup', () => { cadDragging = false; });
+         if (typeof THREE !== "undefined") {
+             try {
+                 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+                 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+                 renderer.setSize(canvas.clientWidth || 700, canvas.clientHeight || 280, false);
+                 const scene = new THREE.Scene();
+                 const camera = new THREE.PerspectiveCamera(35, canvas.width / canvas.height, 0.1, 100);
+                 camera.position.set(0, 0, 13);
+                 const rocket = new THREE.Group();
+                 const body = new THREE.Mesh(
+                     new THREE.CylinderGeometry(1.25, 1.25, 7.2, 32),
+                     new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.35, roughness: 0.45 })
+                 );
+                 rocket.add(body);
+                 const nose = new THREE.Mesh(
+                     new THREE.ConeGeometry(1.25, 2.3, 32),
+                     new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.25, roughness: 0.5 })
+                 );
+                 nose.position.y = 4.75;
+                 rocket.add(nose);
+                 for (let i = 0; i < 4; i++) {
+                     const fin = new THREE.Mesh(
+                         new THREE.BoxGeometry(2.0, 1.7, 0.08),
+                         new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.7 })
+                     );
+                     fin.position.set(0, -3.4, 0);
+                     fin.rotation.z = i * Math.PI / 2;
+                     fin.translateX(1.15);
+                     rocket.add(fin);
+                 }
+                 scene.add(rocket);
+                 scene.add(new THREE.HemisphereLight(0xdbeafe, 0x334155, 2.2));
+                 const key = new THREE.DirectionalLight(0xffffff, 2);
+                 key.position.set(5, 8, 8); scene.add(key);
+                 cadThree = { renderer, scene, camera, rocket };
+                 status.textContent = "Drag to rotate the 3D WebGL cutaway.";
+                 const animate = () => {
+                     if (!cadThree) return;
+                     rocket.rotation.y = cadAngle;
+                     renderer.render(scene, camera);
+                     requestAnimationFrame(animate);
+                 };
+                 animate();
+             } catch (_) {
+                 cadThree = null;
+             }
+         }
+         if (!cadThree) initCadFallback(canvas, status);
+     }
+
+     function initCadFallback(canvas, status) {
+         status.textContent = "Interactive 2.5D CAD fallback (WebGL unavailable). Drag to rotate.";
+         const ctx = canvas.getContext('2d');
+         const draw = () => {
+             const w = canvas.width, h = canvas.height;
+             ctx.clearRect(0, 0, w, h);
+             ctx.fillStyle = "#0f172a"; ctx.fillRect(0, 0, w, h);
+             const cx = w / 2;
+             const depth = 18 * Math.cos(cadAngle);
+             ctx.fillStyle = "#94a3b8"; ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2;
+             ctx.beginPath();
+             ctx.moveTo(cx - 38 - depth, 58); ctx.lineTo(cx + 38 + depth, 58);
+             ctx.lineTo(cx + 38 + depth, 210); ctx.lineTo(cx - 38 - depth, 210);
+             ctx.closePath(); ctx.fill(); ctx.stroke();
+             ctx.fillStyle = "#38bdf8"; ctx.beginPath();
+             ctx.moveTo(cx - 38 - depth, 58); ctx.quadraticCurveTo(cx, -12, cx + 38 + depth, 58); ctx.fill();
+             ctx.fillStyle = "#f97316";
+             ctx.beginPath(); ctx.moveTo(cx - 38 - depth, 172); ctx.lineTo(cx - 84 - depth, 224); ctx.lineTo(cx - 38 - depth, 210); ctx.fill();
+             ctx.beginPath(); ctx.moveTo(cx + 38 + depth, 172); ctx.lineTo(cx + 84 + depth, 224); ctx.lineTo(cx + 38 + depth, 210); ctx.fill();
+             ctx.fillStyle = "#94a3b8"; ctx.font = "11px monospace";
+             ctx.fillText(`CAD angle ${(cadAngle * 180 / Math.PI).toFixed(0)} deg`, 12, 18);
+         };
+         canvas.addEventListener('pointerdown', event => {
+             cadDragging = true; cadLastX = event.clientX; canvas.setPointerCapture(event.pointerId);
+         });
+         canvas.addEventListener('pointermove', event => {
+             if (!cadDragging) return;
+             cadAngle += (event.clientX - cadLastX) * 0.012;
+             cadLastX = event.clientX;
+             if (!cadThree) draw();
+         });
+         canvas.addEventListener('pointerup', () => { cadDragging = false; });
+         draw();
+     }
+
 
     function detectPropellantKey() {
         const h = getSafeNumber('hydrogen_atoms', 0);
@@ -1039,6 +1485,9 @@
         const dry_mass_kg = Math.max(0.2, getSafeNumber('dry_mass_kg', 7.0));
         const body_diameter_cm = Math.max(2.0, getSafeNumber('body_diameter_cm', 14.0));
         const target_altitude_km = Math.max(0.1, getSafeNumber('target_altitude_km', 5.0));
+        const measured_cg_cm = getSafeNumber('measured_cg_cm', 72.0);
+        const estimated_cp_cm = getSafeNumber('estimated_cp_cm', 82.0);
+        const launch_rail_m = Math.max(0.5, getSafeNumber('launch_rail_m', 3.05));
 
         const diagnostics = [];
         const total_reactive = hydrogen_atoms + carbon_atoms + oxygen_atoms;
@@ -1161,6 +1610,7 @@
         const dt = 0.05;
         let t = 0, alt = 0, vel = 0, mass = liftoff_mass_kg;
         let maxAlt = 0, maxVel = 0;
+        let railExitVelocity = null;
         const trajectoryPoints = [{ t: 0, alt: 0 }];
 
         if (twr > 1.0) {
@@ -1176,6 +1626,9 @@
 
                 vel += accel * dt;
                 alt += vel * dt;
+                if (railExitVelocity === null && alt >= launch_rail_m && vel > 0) {
+                    railExitVelocity = vel;
+                }
 
                 if (isBurning) mass = Math.max(dry_mass_kg, mass - mass_flow_rate * dt);
                 t += dt;
@@ -1212,6 +1665,25 @@
         document.getElementById('resDeltaV').textContent = `${delta_v.toFixed(0)} m/s`;
         document.getElementById('resApogee').textContent = `${apogee_km.toFixed(2)} km`;
         document.getElementById('resMaxVel').textContent = `${maxVel.toFixed(1)} m/s`;
+        document.getElementById('resRailExit').textContent = railExitVelocity === null
+            ? `Not reached (${launch_rail_m.toFixed(2)} m)`
+            : `${railExitVelocity.toFixed(1)} m/s at ${launch_rail_m.toFixed(2)} m`;
+
+        const stabilityMarginCalibers = (estimated_cp_cm - measured_cg_cm) / body_diameter_cm;
+        document.getElementById('resStability').textContent =
+            `${stabilityMarginCalibers.toFixed(2)} calibers (${measured_cg_cm.toFixed(1)} cm CG / ${estimated_cp_cm.toFixed(1)} cm CP)`;
+
+        if (stabilityMarginCalibers < 1.5) {
+            diagnostics.push({
+                flaw: `STABILITY MARGIN LOW (${stabilityMarginCalibers.toFixed(2)} calibers): CG is not enough forward of CP (target: 1.5–2.0 calibers).`,
+                remedy: "Move mass forward, verify measured CG/CP, and obtain mentor/RSO review before flight."
+            });
+        } else if (stabilityMarginCalibers > 2.5) {
+            diagnostics.push({
+                flaw: `STABILITY MARGIN HIGH (${stabilityMarginCalibers.toFixed(2)} calibers): Excessively forward CG may increase weathercocking sensitivity.`,
+                remedy: "Recheck CG/CP measurements and consider a balanced mass placement within the 1.5–2.0 caliber target."
+            });
+        }
 
         const targetBadge = document.getElementById('targetStatusBadge');
         if (apogee_km >= target_altitude_km) {
@@ -2126,8 +2598,13 @@ ctx.fillText(isStudentSafeMode() ? "MOTOR" : "FUEL", cx - 11, g.y + 71);
     function replayRocketAnimation() {
         if (lastSimData) {
             startRocketAnimation(lastSimData.points, lastSimData.burnTimeS, lastSimData.maxAltM, lastSimData.propKey);
+            return;
         }
+        runSimulation();
     }
+    refreshFleetProfiles();
+    initInteractiveCad();
+    runAdvancedFlightStudy();
     onEngineeringModeChange();
 </script>
 </body>
