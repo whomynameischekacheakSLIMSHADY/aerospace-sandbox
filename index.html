@@ -98,6 +98,8 @@
                      <div class="form-row">
                          <div class="input-group"><label for="stageOneDv">Stage 1 Delta-V (m/s)</label><input type="number" id="stageOneDv" value="2400" min="0" max="5000"></div>
                          <div class="input-group"><label for="stageTwoDv">Stage 2 Delta-V (m/s)</label><input type="number" id="stageTwoDv" value="5400" min="0" max="10000"></div>
+                     <div class="input-group"><label for="stageOneBurnS">Stage 1 Burn (s)</label><input type="number" id="stageOneBurnS" value="170" min="10" max="600"></div>
+                     <div class="input-group"><label for="stageSepDelayS">Stage Separation Delay (s)</label><input type="number" id="stageSepDelayS" value="4" min="0" max="60"></div>
                          <div class="input-group"><label for="simWindMs">Altitude-Mean Wind (m/s)</label><input type="number" id="simWindMs" value="3" min="-60" max="60" step="0.5"></div>
                          <div class="input-group"><label for="simRuns">Monte Carlo Runs</label><input type="number" id="simRuns" value="250" min="25" max="2000" step="25"></div>
                      </div>
@@ -182,9 +184,9 @@
                     <div class="year-plan-month">
                         <strong>Q2 — 2-Stage Orbital Mechanics &amp; Post-Flight Telemetry</strong>
                         <ul>
-                            <li>Implement 2-stage MECO, Stage Sep, and SES-1 separation for a 200+ km target study.</li>
-                            <li>Upgrade the Euler solver to a 2D gravity-turn trajectory with orbital velocity and Max-Q tracking concepts.</li>
-                            <li>Add an altimeter overlay for Oak Park/Illinois launch data only after a qualified supervised flight.</li>
+                            <li>Implemented: state-based 2-stage MECO, Stage Sep, SES-1, coast, and 2D gravity-turn study.</li>
+                            <li>Implemented: Max-Q, downrange, wind-drift, and Monte Carlo dispersion concepts.</li>
+                            <li>Implemented: CSV predicted-versus-actual altimeter overlay with RMS error for authorized launch data.</li>
                         </ul>
                     </div>
                     <div class="year-plan-month">

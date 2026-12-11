@@ -54,6 +54,13 @@ const UNIVERSAL_GAS_CONSTANT = 8.314462618;
         return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
     }
 
+    function getSafeSignedNumber(id, fallback) {
+        const el = document.getElementById(id);
+        if (!el || el.value === "" || el.value === null) return fallback;
+        const parsed = parseFloat(el.value);
+        return Number.isFinite(parsed) ? parsed : fallback;
+    }
+
      let postFlightSamples = [];
 
      function drawAdvancedCanvas(points, windRuns) {
@@ -89,20 +96,58 @@ const UNIVERSAL_GAS_CONSTANT = 8.314462618;
      function runAdvancedFlightStudy() {
          const stageOneDv = Math.max(0, getSafeNumber('stageOneDv', 2400));
          const stageTwoDv = Math.max(0, getSafeNumber('stageTwoDv', 5400));
-         const wind = getSafeNumber('simWindMs', 3);
+         const stageOneBurnS = Math.max(10, getSafeSignedNumber('stageOneBurnS', 170));
+         const stageSepDelayS = Math.max(0, getSafeSignedNumber('stageSepDelayS', 4));
+         const windElement = document.getElementById('simWindMs');
+         const wind = windElement && Number.isFinite(parseFloat(windElement.value)) ? parseFloat(windElement.value) : 3;
          const runs = Math.max(25, Math.min(2000, Math.round(getSafeNumber('simRuns', 250))));
          const points = [];
          const totalDv = stageOneDv + stageTwoDv;
-         const missionScale = Math.max(0.1, totalDv / 7800);
-         const peakAltM = 220000 * Math.min(1.2, missionScale);
-         for (let t = 0; t <= 620; t += 5) {
-             const fraction = t / 620;
-             const altitudeShape = Math.sin(Math.min(1, fraction) * Math.PI);
-             const altitude = peakAltM * Math.pow(Math.max(0, altitudeShape), 0.78);
-             const downrange = fraction < 0.18
-                 ? 45000 * fraction / 0.18
-                 : 45000 + (fraction - 0.18) * 180000;
-             points.push({ x: downrange + wind * t * 0.4, alt: altitude });
+         const dt = 1;
+         let t = 0, x = 0, alt = 0, vx = 0, vy = 0;
+         let stage = "LAUNCH", mecoTime = null, sepTime = null, sesOneTime = null;
+         let maxQ = { value: 0, alt: 0, time: 0 };
+         let finalSpeedMps = 0;
+
+         while (t <= 620) {
+             if (stage === "LAUNCH" && t >= stageOneBurnS) {
+                 stage = "MECO";
+                 mecoTime = t;
+             }
+             if (stage === "MECO" && t >= mecoTime + stageSepDelayS) {
+                 stage = "SEPARATION";
+                 sepTime = t;
+                 vx *= 0.9;
+                 vy *= 0.9;
+             }
+             if (stage === "SEPARATION") {
+                 stage = "SES-1";
+                 sesOneTime = t;
+             }
+
+             const rho = 1.225 * Math.exp(-Math.max(0, alt) / 8500);
+             const speed = Math.sqrt(vx * vx + vy * vy);
+             const dynamicPressure = 0.5 * rho * speed * speed;
+             if (dynamicPressure > maxQ.value) maxQ = { value: dynamicPressure, alt, time: t };
+
+             const pitch = stage === "SES-1"
+                 ? Math.max(12, 78 - (t - sesOneTime) * 0.16) * Math.PI / 180
+                 : Math.min(82, 8 + t * 0.38) * Math.PI / 180;
+             const stageOneAccel = 26 + 14 * (stageOneDv / 2400);
+             const stageTwoAccel = 8 + 10 * (stageTwoDv / 5400);
+             const thrustAccel = stage === "LAUNCH" ? stageOneAccel : (stage === "SES-1" ? stageTwoAccel : 0);
+
+             vx += (thrustAccel * Math.cos(pitch) + wind * 0.004) * dt;
+             vy += (thrustAccel * Math.sin(pitch) - STANDARD_GRAVITY) * dt;
+             x += vx * dt;
+             alt += vy * dt;
+             finalSpeedMps = Math.sqrt(vx * vx + vy * vy);
+
+             if (stage === "SES-1" && t >= sesOneTime + 380) stage = "COAST";
+             if (alt < 0) alt = 0;
+             if (t % 5 === 0) points.push({ t, x: x + wind * t * 0.35, alt: Math.max(0, alt) });
+             t += dt;
+             if (alt <= 0 && t > stageSepDelayS + stageOneBurnS + 1) break;
          }
 
          const windRuns = [];
@@ -119,6 +164,11 @@ const UNIVERSAL_GAS_CONSTANT = 8.314462618;
              `<strong>${totalDv.toFixed(0)} m/s conceptual total Delta-V.</strong> ` +
              `Estimated peak: ${(Math.max(...points.map(p => p.alt)) / 1000).toFixed(1)} km. ` +
              `Monte Carlo mean drift: ${meanImpact.toFixed(0)} m; 1σ dispersion: ${spread.toFixed(0)} m. ` +
+             `<br>MECO: ${mecoTime === null ? "not reached" : mecoTime + " s"} | ` +
+             `Stage Sep: ${sepTime === null ? "not reached" : sepTime + " s"} | ` +
+             `SES-1: ${sesOneTime === null ? "not reached" : sesOneTime + " s"} | ` +
+             `Max-Q: ${(maxQ.value / 1000).toFixed(2)} kPa at ${(maxQ.alt / 1000).toFixed(2)} km (${maxQ.time} s) | ` +
+             `Final 2D speed: ${finalSpeedMps.toFixed(0)} m/s (${(finalSpeedMps / 7800 * 100).toFixed(0)}% of 7.8 km/s target). ` +
              `<span style="color:var(--amber)">Concept only—not orbital or landing authorization.</span>`;
          drawAdvancedCanvas(points, windRuns);
      }
@@ -127,7 +177,7 @@ const UNIVERSAL_GAS_CONSTANT = 8.314462618;
          return text.split(/\r?\n/)
              .map(line => line.trim())
              .filter(Boolean)
-             .slice(text.toLowerCase().includes("time") ? 1 : 0)
+             .filter((line, index) => index !== 0 || !/^(time|t)[,\s]/i.test(line))
              .map(line => line.split(/[,\s]+/).map(Number))
              .filter(v => v.length >= 2 && Number.isFinite(v[0]) && Number.isFinite(v[1]))
              .map(v => ({ t: v[0], alt: v[1] }));
@@ -186,7 +236,18 @@ const UNIVERSAL_GAS_CONSTANT = 8.314462618;
              }); ctx.stroke();
          }
          ctx.fillStyle = "#94a3b8";
-         ctx.fillText(`${maxAlt.toFixed(0)} m max`, 12, h - 8);
+         let rmsError = null;
+         if (predicted.length > 1 && postFlightSamples.length > 1) {
+             const residuals = postFlightSamples.map(actual => {
+                 let nearest = predicted[0];
+                 predicted.forEach(sample => {
+                     if (Math.abs(sample.t - actual.t) < Math.abs(nearest.t - actual.t)) nearest = sample;
+                 });
+                 return actual.alt - nearest.alt;
+             });
+             rmsError = Math.sqrt(residuals.reduce((sum, residual) => sum + residual * residual, 0) / residuals.length);
+         }
+         ctx.fillText(`${maxAlt.toFixed(0)} m max${rmsError === null ? "" : ` | RMS ${rmsError.toFixed(1)} m`}`, 12, h - 8);
      }
 
      let serialPort = null;
