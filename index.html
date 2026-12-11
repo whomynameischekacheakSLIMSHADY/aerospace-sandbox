@@ -111,7 +111,7 @@
                  <section class="advanced-panel">
                      <h3>Post-Flight Altimeter Overlay</h3>
                      <div class="input-group"><label for="telemetryCsv">CSV: time_s,altitude_m (one row per sample)</label>
-                         <textarea id="telemetryCsv" rows="5" style="resize:vertical;background:var(--bg-slate);border:1px solid var(--border-slate);color:white;border-radius:6px;padding:8px;"></textarea>
+                         <textarea id="telemetryCsv" name="telemetryCsv" aria-label="Post-flight altimeter CSV data" autocomplete="off" rows="5" style="resize:vertical;background:var(--bg-slate);border:1px solid var(--border-slate);color:white;border-radius:6px;padding:8px;"></textarea>
                      </div>
                      <button type="button" class="replay-btn" onclick="loadAltimeterCsv()">Overlay Telemetry</button>
                      <button type="button" class="replay-btn" onclick="clearAltimeterCsv()">Clear</button>
@@ -145,7 +145,7 @@
                      <button type="button" class="replay-btn" onclick="saveFleetProfile()">Save Fleet Profile</button>
                      <button type="button" class="replay-btn" onclick="exportFleetProfiles()">Export JSON</button>
                      <button type="button" class="replay-btn" onclick="document.getElementById('fleetImportFile').click()">Import JSON</button>
-                     <input type="file" id="fleetImportFile" accept=".json,application/json" style="display:none" onchange="importFleetProfiles(event)">
+                     <input type="file" id="fleetImportFile" name="fleetImportFile" aria-label="Import saved flight JSON file" accept=".json,application/json" style="display:none" onchange="importFleetProfiles(event)">
                      <button type="button" class="replay-btn" onclick="clearLiveSerialSamples()">Clear Live Samples</button>
                      <canvas id="serialCanvas" width="700" height="260"></canvas>
                      <div class="feature-note" id="fleetProfiles">Saved profiles: 0</div>
