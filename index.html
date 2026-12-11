@@ -1649,6 +1649,13 @@ function renderBuildRoadmap(parts, pcMpa, tc, bodyCm, propKey, scaleKey) {
             { title: isCryo ? "Phase 2 — Cryogenic Tank Welding & ASME Hydro-Proof" : "Phase 2 — High-Pressure Gas Vessel Proof Test", detail: `Fabricate the <strong>${p2.mat.name}</strong> propellant tankage (${p2.partMass} kg) rated for <strong>${propKg.toFixed(1)} kg</strong> of propellant. Hydrostatically proof-test with water to <strong>${hydroTestMpa} MPa (1.5× MEOP)</strong> to verify zero permanent deformation before propellant loading.` },
             { title: "Phase 3 — Thrust Structure & Fin/Landing Integration", detail: `Assemble the <strong>${p3.mat.name}</strong> thrust frame (${p3.partMass} kg) and mount the <strong>${p6.mat.name}</strong> ${VEHICLE_SCALES[scaleKey]?.hasLegs ? "grid fins and deployable landing legs" : "aerodynamic stabilizer fins"} (${p6.partMass} kg) within ±0.25° alignment tolerance.` },
             { title: "Phase 4 — Combustion Chamber & De Laval Nozzle Machining", detail: `Precision-machine the <strong>${p4.mat.name}</strong> combustion chamber (${p4.partMass} kg) and <strong>${p5.mat.name}</strong> bell nozzle (${p5.partMass} kg) to a <strong>${throatMm.toFixed(1)} mm</strong> throat diameter${isCryo ? ` with regenerative cooling channels to hold wall temperatures safely below ${p4.mat.maxTempK} K` : ""}.` },
+            { title: "Phase 5 — Avionics, Dual-Deploy Parachute & Sensor Calibration", detail: `Install redundant barometric/IMU flight computers, calibrate chamber pressure transducers up to <strong>${pcMpa.toFixed(1)} MPa</strong>, and bench-test apogee drogue and main recovery pyrotechnic circuits.` },
+            { title: "Phase 6 — Cold-Flow Check, Static Fire & Launch Readiness", detail: `Run inert nitrogen leak and valve actuation checks, execute a tethered static hot-fire test to verify nominal <strong>${pcMpa.toFixed(1)} MPa</strong> chamber pressure, and clear range safety for flight.` }
+        ];
+        container.innerHTML = steps.map(s => `<div class="build-step"><strong>${s.title}:</strong> ${s.detail}</div>`).join("");
+    }
+
+    let assemblyPartsCache = [];
     let assemblyPropCache = "HYDROLOX";
     let assemblyScaleCache = "SOUNDING";
     let currentAssemblyStep = 7;
