@@ -29,4 +29,5 @@ function replayRocketAnimation() {
     refreshFleetProfiles();
     initInteractiveCad();
     runAdvancedFlightStudy();
+    runSixDofWindStudy();
     onEngineeringModeChange();
