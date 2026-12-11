@@ -293,19 +293,20 @@
             font-size: 0.88rem;
         }
         .strength-title { color: var(--emerald); font-weight: bold; margin-bottom: 6px; }
-        .cad-grid {
+ .cad-grid {
             display: grid;
-            grid-template-columns: 280px 1fr;
+            grid-template-columns: 380px 1fr;
             gap: 20px;
-            align-items: start;
+            align-items: stretch;
             margin-top: 15px;
         }
-        @media (max-width: 820px) {
+        @media (max-width: 860px) {
             .cad-grid { grid-template-columns: 1fr; }
         }
         .cad-canvas {
             width: 100%;
-            height: 460px;
+            height: 100%;
+            min-height: 460px;
             background: #060d1a;
             border: 1px solid var(--cyan);
             border-radius: 8px;
@@ -505,6 +506,10 @@
             <h2>🧪 Propellant Chemistry &amp; Rocket Sizing Controls</h2>
             <p class="section-desc">Modify elemental reactants, subatomic balance, or vehicle geometry—or run the MDO Auto-Optimizer below.</p>
             <div class="action-zone">
+                <div id="topStudentNotice" style="background: rgba(16, 185, 129, 0.12); border: 1px solid var(--emerald); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; font-size: 0.85rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                <span><strong style="color: var(--emerald);">🎓 Student Safe Mode Active:</strong> Simulating factory-certified <strong>Commercial Solid Motors (APCP • G–J Class)</strong> with zero cryogenics. (Switch to <em>Professional Mode</em> below to experiment with liquid H₂/CH₄/O₂.)</span>
+                <button type="button" class="replay-btn" style="border-color: var(--cyan); color: var(--cyan);" onclick="setEngineeringMode('PRO')">Switch to Pro Liquid Mode</button>
+            </div>
                 <button type="button" class="trigger-btn optimize" onclick="autoOptimizeRocket()">⚡ Auto-Optimize Rocket (MDO)</button>
                 <button type="button" class="trigger-btn demo" onclick="loadPresentationDemo()">🎯 Load Presentation Demo</button>
                 <button type="button" class="trigger-btn" onclick="applyPreset('HYDROLOX')">Preset: Hydrolox (H₂/O₂)</button>
@@ -594,7 +599,7 @@
 
             <div class="cad-grid">
                 <div>
-                    <canvas id="rocketCadCanvas" class="cad-canvas" width="280" height="460"></canvas>
+                     <canvas id="rocketCadCanvas" class="cad-canvas" width="380" height="460"></canvas>
                 </div>
                 </div>
                 <div style="overflow-x: auto;">
@@ -1307,21 +1312,37 @@
     }
 function evaluateEngineeringStrengths(ctx) {
         const wins = [];
-        if (ctx.cleanScoreAdjusted === 100) {
-            wins.push("100/100 Zero-Carbon Cleanliness: Exhaust produces zero greenhouse carbon emissions.");
-        } else if (ctx.cleanScoreAdjusted >= 80) {
-            wins.push(`High Environmental Score (${ctx.cleanScoreAdjusted}/100): Clean-burning propellant with minimal soot/particulates.`);
-        }
-        if (ctx.netCharge === 0) {
-            wins.push("Charge-Neutral Subatomic Balance: Protons and electrons are balanced (0e net charge).");
-        }
-        if (ctx.prop_key !== "COLD_GAS_N2") {
-            const reqO = (0.5 * ctx.hydrogen_atoms) + (2.0 * ctx.carbon_atoms);
-            const ratio = ctx.oxygen_atoms / Math.max(reqO, 0.1);
-            if (ratio >= 0.85 && ratio <= 1.15) {
-                wins.push(`Near-Stoichiometric O/F Ratio (${(ratio * 100).toFixed(0)}%): Maximizes combustion temperature and Specific Impulse.`);
+        const student = isStudentSafeMode();
+        if (student) {
+            wins.push("🎓 Student Safe Propulsion: Uses a factory-sealed NAR/Tripoli commercial solid motor (zero cryogenics, zero chemical mixing).");
+            wins.push("🏫 Free Makerspace Ready: Designed for 3D-printed PETG + laser-cut Baltic birch at your school lab or Oak Park / CPL Maker Lab.");
+        } else {
+            if (ctx.cleanScoreAdjusted === 100) {
+                wins.push("100/100 Zero-Carbon Cleanliness: Exhaust produces zero greenhouse carbon emissions.");
+            } else if (ctx.cleanScoreAdjusted >= 80) {
+                wins.push(`High Environmental Score (${ctx.cleanScoreAdjusted}/100): Clean-burning propellant with minimal soot/particulates.`);
+            }
+            if (ctx.netCharge === 0) {
+                wins.push("Charge-Neutral Subatomic Balance: Protons and electrons are balanced (0e net charge).");
+            }
+            if (ctx.prop_key !== "COLD_GAS_N2") {
+                const reqO = (0.5 * ctx.hydrogen_atoms) + (2.0 * ctx.carbon_atoms);
+                const ratio = ctx.oxygen_atoms / Math.max(reqO, 0.1);
+                if (ratio >= 0.85 && ratio <= 1.15) {
+                    wins.push(`Near-Stoichiometric O/F Ratio (${(ratio * 100).toFixed(0)}%): Maximizes combustion temperature and Specific Impulse.`);
+                }
             }
         }
+Use code with caution.
+(Note: Keep if (ctx.twr >= 1.4 && ctx.twr <= 2.6) { right below line 24 untouched!)
+Once you replace lines 8–24 and commit in GitHub, refresh your live site and check if Student Safe Mode is now connected from top to bottom!
+AI responses may include mistakes. Learn more
+this,
+Yes—that exact selection (lines 8–24) is spot-on!
+Paste the 22-line replacement block right over that highlighted area, commit your changes in GitHub, and reload your live page.
+Once you paste that block and refresh your live page, let me know if Student Safe Mode is now connected across the entire site with zero console errors—or if you're ready to jump into Priority 2 (2-Stage Booster Separation & 200+ km Orbital Gravity-Turn Trajectory)!
+AI responses may include mistakes. Learn more
+
         if (ctx.twr >= 1.4 && ctx.twr <= 2.6) {
             wins.push(`Optimal Liftoff TWR (${ctx.twr.toFixed(2)}:1): Safe launch-rail clearance without excessive structural G-loads.`);
         } else if (ctx.twr > 2.6) {
@@ -1406,19 +1427,27 @@ function evaluateEngineeringStrengths(ctx) {
         if (body) body.style.display = body.style.display === 'none' ? 'block' : 'none';
     }
 
+   function setEngineeringMode(modeVal) {
+        const el = document.getElementById('engineering_mode');
+        if (el) {
+            el.value = modeVal;
+            onEngineeringModeChange();
+        }
+    }
+
     function onEngineeringModeChange() {
         const student = isStudentSafeMode();
         const drawer = document.getElementById('studentToolsDrawer');
+        const topBanner = document.getElementById('topStudentNotice');
         if (drawer) drawer.style.display = student ? 'block' : 'none';
+        if (topBanner) topBanner.style.display = student ? 'flex' : 'none';
         if (student) {
             document.getElementById('vehicle_scale').value = "IS_4FT";
             onVehicleScaleChange();
         } else {
             runSimulation();
         }
-    }
-
-    function getCommercialMotorClass(totalImpulseNs) {
+    }    function getCommercialMotorClass(totalImpulseNs) {
         if (totalImpulseNs <= 160) return "G-Class (80–160 N·s — Mid-Power Student)";
         if (totalImpulseNs <= 320) return "H-Class (160–320 N·s — NAR/Tripoli L1 Mentor)";
         if (totalImpulseNs <= 640) return "I-Class (320–640 N·s — NAR/Tripoli L1 Mentor)";
@@ -1813,10 +1842,19 @@ function renderBuildRoadmap(parts, pcMpa, tc, bodyCm, propKey, scaleKey) {
     }
     function renderAssemblyStep(stepNum) {
         if (!assemblyPartsCache || assemblyPartsCache.length < 7) return;
+        const student = isStudentSafeMode();
         const p0 = assemblyPartsCache[0], p1 = assemblyPartsCache[1], p2 = assemblyPartsCache[2];
         const p3 = assemblyPartsCache[3], p4 = assemblyPartsCache[4], p5 = assemblyPartsCache[5], p6 = assemblyPartsCache[6];
         const ordered = [p5, p4, p3, p6, p2, p1, p0];
-        const stepLabels = [
+        const stepLabels = student ? [
+            { title: "Step 1 of 7 — Factory Solid Nozzle & Retainer Prep", desc: `Inspect the pre-certified ${p5.mat.name} (${p5.partMass} kg) and dry-fit the threaded motor retainer ring.` },
+            { title: "Step 2 of 7 — Bond Commercial Motor Mount Tube", desc: `Epoxy the ${p4.mat.name} (${p4.partMass} kg) and laser-cut centering rings using 2-part structural epoxy.` },
+            { title: "Step 3 of 7 — Anchor Kevlar Shock Cord & Bulkhead", desc: `Loop the ${p3.mat.name} (${p3.partMass} kg) securely around the forward motor-mount centering ring.` },
+            { title: "Step 4 of 7 — Align & Epoxy Through-the-Wall Fins", desc: `Seat the ${p6.mat.name} fins (${p6.partMass} kg) using a 3D-printed alignment jig (±0.5°) and smooth epoxy fillets.` },
+            { title: "Step 5 of 7 — Mate Kraft Phenolic Airframe Sections", desc: `Join the ${p2.mat.name} lower and upper tubes (${p2.partMass} kg) via a slotted coupler and drill 2 mm vent holes.` },
+            { title: "Step 6 of 7 — Mount Altimeter Sled & Pack Parachute", desc: `Install the ${p1.mat.name} (${p1.partMass} kg), wire the recording altimeter, and pack the parachute in a Nomex heat shield.` },
+            { title: "Step 7 of 7 — Fit 3D-Printed Nose Cone & CG/CP Check", desc: `Seat the ${p0.mat.name} (${p0.partMass} kg) with nylon shear pins and verify CG is ≥1.5 calibers ahead of CP.` }
+        ] : [
             { title: "Step 1 of 7 — De Laval Bell Nozzle Mounting", desc: `Seat the ${p5.mat.name} bell nozzle (${p5.partMass} kg) onto the alignment cradle and torque the base mount ring.` },
             { title: "Step 2 of 7 — Combustion Chamber & Injector Mate", desc: `Lower the ${p4.mat.name} chamber (${p4.partMass} kg) onto the copper throat gasket and torque 12 inconel studs.` },
             { title: "Step 3 of 7 — Thrust Structure Integration", desc: `TIG-weld the ${p3.mat.name} truss frame (${p3.partMass} kg) over the engine mount to carry axial liftoff loads.` },
@@ -1831,16 +1869,15 @@ function renderBuildRoadmap(parts, pcMpa, tc, bodyCm, propKey, scaleKey) {
         document.getElementById('assemblyStepTitle').textContent = info.title;
         document.getElementById('assemblyStepDesc').textContent = info.desc;
 
-        const tools = getToolsForMaterial(activePart.mat.name, assemblyPropCache);
+        const tools = student
+            ? ["School/Library 3D Printer & Laser Cutter", "Digital Calipers & Balance Scale", "2-Part Structural Epoxy & Fin Jig", "Multimeter Continuity Check"]
+            : getToolsForMaterial(activePart.mat.name, assemblyPropCache);
         document.getElementById('assemblyToolsList').innerHTML = tools.map(t => `<span class="tool-pill">🔧 ${t}</span>`).join("");
 
-        const ppe = ["ANSI Z87.1 Impact Safety Glasses", "Cut-Resistant Kevlar Gloves"];
-        if (activePart.mat.name.includes("Carbon")) ppe.push("NIOSH P100 Respirator (Composite Dust/Fumes)");
-        if (assemblyPropCache !== "COLD_GAS_N2") ppe.push("Cryo Face Shield & Apron + Blast Bunker");
-        else ppe.push("High-Pressure Hearing & Eye Protection");
+        const ppe = student
+            ? ["ANSI Z87.1 Safety Glasses", "Nitrile Epoxy Gloves", "Dust Mask (Sanding)", "School Advisor / NAR Mentor Supervision"]
+            : ["ANSI Z87.1 Impact Safety Glasses", "Cut-Resistant Kevlar Gloves", assemblyPropCache !== "COLD_GAS_N2" ? "Cryo Face Shield & Apron + Blast Bunker" : "High-Pressure Hearing & Eye Protection"];
         document.getElementById('assemblyPpeList').innerHTML = ppe.map(p => `<span class="ppe-pill">🦺 ${p}</span>`).join("");
-
-        if (assemblyDropAnimId) cancelAnimationFrame(assemblyDropAnimId);
         const startT = performance.now();
 
         function drawPartShape(ctx, cx, g) {
@@ -1920,8 +1957,9 @@ function renderBuildRoadmap(parts, pcMpa, tc, bodyCm, propKey, scaleKey) {
                     ctx.fillStyle = "#f8fafc"; ctx.font = "bold 8px monospace";
                     ctx.fillText("OX", cx - 6, g.y + 28); ctx.fillText("FUEL", cx - 10, g.y + 71);
                 } else if (g.type === "avionics") {
-                    ctx.fillStyle = "#10b981"; ctx.fillRect(cx - 15, g.y + 9, 13, 16);
-                    ctx.fillStyle = "#f97316"; ctx.beginPath(); ctx.arc(cx + 8, g.y + 17, 7, 0, Math.PI * 2); ctx.fill();
+                   ctx.fillStyle = "#f8fafc"; ctx.font = "bold 8px monospace";
+ctx.fillText(isStudentSafeMode() ? "CHUTE" : "OX", cx - 10, g.y + 28);
+ctx.fillText(isStudentSafeMode() ? "MOTOR" : "FUEL", cx - 11, g.y + 71);
                 }
                 ctx.restore();
 
@@ -1949,6 +1987,7 @@ function renderBuildRoadmap(parts, pcMpa, tc, bodyCm, propKey, scaleKey) {
     function drawRocketCadBlueprint(parts, bodyCm, scaleKey) {
         const canvas = document.getElementById('rocketCadCanvas');
         if (!canvas) return;
+        const student = isStudentSafeMode();
         const ctx = canvas.getContext('2d');
         const w = canvas.width, h = canvas.height;
         ctx.clearRect(0, 0, w, h);
@@ -1958,22 +1997,22 @@ function renderBuildRoadmap(parts, pcMpa, tc, bodyCm, propKey, scaleKey) {
         for (let gx = 0; gx < w; gx += 20) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke(); }
         for (let gy = 0; gy < h; gy += 20) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke(); }
 
-        const cx = 115;
+        const cx = 135;
         ctx.strokeStyle = "rgba(56, 189, 248, 0.45)";
         ctx.setLineDash([5, 4]);
-        ctx.beginPath(); ctx.moveTo(cx, 18); ctx.lineTo(cx, h - 18); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx, 22); ctx.lineTo(cx, h - 22); ctx.stroke();
         ctx.setLineDash([]);
 
         const stages = [
-            { y: 32, h: 68, topW: 0, botW: 44, label: "1. Nose Cone", color: parts[0].mat.color },
-            { y: 100, h: 36, topW: 44, botW: 44, label: "2. Avionics", color: parts[1].mat.color },
-            { y: 136, h: 118, topW: 44, botW: 44, label: "3. Prop Tanks", color: parts[2].mat.color },
-            { y: 254, h: 42, topW: 44, botW: 44, label: "4. Thrust Frame", color: parts[3].mat.color },
-            { y: 296, h: 38, topW: 32, botW: 20, label: "5. Chamber", color: parts[4].mat.color },
-            { y: 334, h: 58, topW: 16, botW: 46, label: "6. Bell Nozzle", color: parts[5].mat.color }
+            { y: 36, h: 68, topW: 0, botW: 48, label: "1. Nose Cone", color: parts[0].mat.color },
+            { y: 104, h: 36, topW: 48, botW: 48, label: student ? "2. Chute Bay" : "2. Avionics", color: parts[1].mat.color },
+            { y: 140, h: 118, topW: 48, botW: 48, label: student ? "3. Body Tubes" : "3. Prop Tanks", color: parts[2].mat.color },
+            { y: 258, h: 42, topW: 48, botW: 48, label: student ? "4. Centering Ring" : "4. Thrust Frame", color: parts[3].mat.color },
+            { y: 300, h: 38, topW: 34, botW: 22, label: student ? "5. Motor Mount" : "5. Chamber", color: parts[4].mat.color },
+            { y: 338, h: 58, topW: 18, botW: 48, label: student ? "6. Solid Nozzle" : "6. Bell Nozzle", color: parts[5].mat.color }
         ];
 
-        ctx.font = "10px monospace";
+        ctx.font = "11px monospace";
         stages.forEach(s => {
             ctx.fillStyle = s.color + "33";
             ctx.strokeStyle = s.color;
@@ -1991,34 +2030,32 @@ function renderBuildRoadmap(parts, pcMpa, tc, bodyCm, propKey, scaleKey) {
             ctx.strokeStyle = "#64748b";
             ctx.lineWidth = 1;
             ctx.beginPath();
-            ctx.moveTo(cx + Math.max(s.topW, s.botW) / 2 + 4, midY);
-            ctx.lineTo(175, midY);
+            ctx.moveTo(cx + Math.max(s.topW, s.botW) / 2 + 6, midY);
+            ctx.lineTo(205, midY);
             ctx.stroke();
             ctx.fillStyle = "#f8fafc";
-            ctx.fillText(s.label, 178, midY + 3);
+            ctx.fillText(s.label, 210, midY + 4);
         });
 
         ctx.strokeStyle = parts[6].mat.color;
         ctx.fillStyle = parts[6].mat.color + "44";
         ctx.beginPath();
-        ctx.moveTo(cx - 22, 275); ctx.lineTo(cx - 48, 345); ctx.lineTo(cx - 22, 330);
-        ctx.moveTo(cx + 22, 275); ctx.lineTo(cx + 48, 345); ctx.lineTo(cx + 22, 330);
+        ctx.moveTo(cx - 24, 279); ctx.lineTo(cx - 56, 352); ctx.lineTo(cx - 24, 336);
+        ctx.moveTo(cx + 24, 279); ctx.lineTo(cx + 56, 352); ctx.lineTo(cx + 24, 336);
         ctx.fill(); ctx.stroke();
 
         ctx.fillStyle = "#38bdf8";
         ctx.font = "bold 11px monospace";
-        ctx.fillText(`CAD BLUEPRINT: ${scaleKey}`, 12, 18);
+        ctx.fillText(`CAD BLUEPRINT: ${scaleKey} (${student ? "STUDENT" : "PRO"})`, 14, 20);
         ctx.fillStyle = "#94a3b8";
-        ctx.fillText(`BODY Ø: ${bodyCm} cm | ${parts[6].mat.short}`, 12, h - 10);
-    }
+        ctx.fillText(`BODY Ø: ${bodyCm} cm | FINS: ${parts[6].mat.short}`, 14, h - 10);
+   }
+
     function replayRocketAnimation() {
         if (lastSimData) {
             startRocketAnimation(lastSimData.points, lastSimData.burnTimeS, lastSimData.maxAltM, lastSimData.propKey);
         }
     }
-
-     window.addEventListener('DOMContentLoaded', () => {
-        if (isStudentSafeMode()) {
             onVehicleScaleChange();
         } else {
             runSimulation();
