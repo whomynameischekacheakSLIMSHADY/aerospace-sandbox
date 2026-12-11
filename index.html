@@ -2047,11 +2047,7 @@ ctx.fillText(isStudentSafeMode() ? "MOTOR" : "FUEL", cx - 11, g.y + 71);
             startRocketAnimation(lastSimData.points, lastSimData.burnTimeS, lastSimData.maxAltM, lastSimData.propKey);
         }
     }
-            onVehicleScaleChange();
-        } else {
-            runSimulation();
-        }
-    });
+    onEngineeringModeChange();
 </script>
 </body>
 </html>
