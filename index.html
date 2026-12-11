@@ -653,6 +653,9 @@
                      <button type="button" class="replay-btn" onclick="connectSerial()">Connect USB Device</button>
                      <button type="button" class="replay-btn" onclick="disconnectSerial()">Disconnect</button>
                      <button type="button" class="replay-btn" onclick="saveFleetProfile()">Save Fleet Profile</button>
+                     <button type="button" class="replay-btn" onclick="exportFleetProfiles()">Export JSON</button>
+                     <button type="button" class="replay-btn" onclick="document.getElementById('fleetImportFile').click()">Import JSON</button>
+                     <input type="file" id="fleetImportFile" accept=".json,application/json" style="display:none" onchange="importFleetProfiles(event)">
                      <canvas id="serialCanvas" width="700" height="260"></canvas>
                      <div class="feature-note" id="fleetProfiles">Saved profiles: 0</div>
                  </section>
@@ -1192,6 +1195,49 @@
          let count = 0;
          try { count = JSON.parse(localStorage.getItem('aeroFleetProfiles') || '[]').length; } catch (_) {}
          document.getElementById('fleetProfiles').textContent = `Saved profiles: ${count} (device-local only)`;
+     }
+
+     function exportFleetProfiles() {
+         let profiles = [];
+         try { profiles = JSON.parse(localStorage.getItem('aeroFleetProfiles') || '[]'); } catch (_) {}
+         if (!profiles.length) {
+             document.getElementById('fleetProfiles').textContent = "Saved profiles: 0 — nothing to export";
+             return;
+         }
+         const blob = new Blob([JSON.stringify(profiles, null, 2)], { type: "application/json" });
+         const url = URL.createObjectURL(blob);
+         const link = document.createElement("a");
+         link.href = url;
+         link.download = `aero-fleet-profiles-${new Date().toISOString().slice(0, 10)}.json`;
+         document.body.appendChild(link);
+         link.click();
+         link.remove();
+         URL.revokeObjectURL(url);
+     }
+
+     async function importFleetProfiles(event) {
+         const file = event.target.files && event.target.files[0];
+         if (!file) return;
+         try {
+             const imported = JSON.parse(await file.text());
+             if (!Array.isArray(imported)) throw new Error("JSON root must be an array");
+             let existing = [];
+             try { existing = JSON.parse(localStorage.getItem("aeroFleetProfiles") || "[]"); } catch (_) {}
+             const valid = imported.filter(profile =>
+                 profile && typeof profile === "object" &&
+                 Number.isFinite(Number(profile.bodyCm)) &&
+                 Array.isArray(profile.predicted) &&
+                 Array.isArray(profile.actual)
+             );
+             const merged = existing.concat(valid).slice(-20);
+             localStorage.setItem("aeroFleetProfiles", JSON.stringify(merged));
+             document.getElementById("fleetProfiles").textContent =
+                 `Saved profiles: ${merged.length} (${valid.length} imported)`;
+         } catch (error) {
+             document.getElementById("fleetProfiles").textContent = `Import failed: ${error.message}`;
+         } finally {
+             event.target.value = "";
+         }
      }
 
      let cadThree = null;
