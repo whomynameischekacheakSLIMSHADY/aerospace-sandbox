@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='52' font-size='52'%3E🚀%3C/text%3E%3C/svg%3E">
     <title>Precision Aerospace Engineering Fusion Sandbox</title>
     <style>
         :root {
@@ -179,7 +180,7 @@
         .sc-None { background-color: var(--border-slate); color: var(--text-dark); }
         .grid-2col {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
             gap: 20px;
         }
         .metric-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
@@ -284,6 +285,32 @@
             cursor: pointer;
         }
         .replay-btn:hover { background: rgba(56, 189, 248, 0.15); }
+        .mode-control-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .mode-card {
+            border: 1px solid var(--border-slate);
+            border-radius: 8px;
+            padding: 12px 14px;
+            background: var(--panel-slate);
+        }
+        .mode-card strong { display: block; margin-bottom: 4px; }
+        .mode-card.student { border-color: var(--emerald); }
+        .mode-card.pro { border-color: var(--cyan); }
+        .student-motor-guide {
+            display: none;
+            border: 1px solid var(--emerald);
+            border-radius: 8px;
+            background: rgba(16, 185, 129, 0.09);
+            padding: 12px 14px;
+            margin-bottom: 16px;
+            font-size: 0.86rem;
+            line-height: 1.5;
+        }
+        .student-motor-guide strong { color: var(--emerald); }
          .strength-box {
             background-color: #091e16;
             border-left: 4px solid var(--emerald);
@@ -507,20 +534,24 @@
             <p class="section-desc">Modify elemental reactants, subatomic balance, or vehicle geometry—or run the MDO Auto-Optimizer below.</p>
             <div class="action-zone">
                 <div id="topStudentNotice" style="background: rgba(16, 185, 129, 0.12); border: 1px solid var(--emerald); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; font-size: 0.85rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
-                <span><strong style="color: var(--emerald);">🎓 Student Safe Mode Active:</strong> Simulating factory-certified <strong>Commercial Solid Motors (APCP • G–J Class)</strong> with zero cryogenics. (Switch to <em>Professional Mode</em> below to experiment with liquid H₂/CH₄/O₂.)</span>
+                <span><strong style="color: var(--emerald);">🎓 Student Safe Mode Active:</strong> Educational solid-motor physics approximation only; this is not a certified motor model or motor recommendation. No liquid propellants or chemical mixing. Switch to <em>Professional Mode</em> for conceptual liquid-propellant simulations.</span>
                 <button type="button" class="replay-btn" style="border-color: var(--cyan); color: var(--cyan);" onclick="setEngineeringMode('PRO')">Switch to Pro Liquid Mode</button>
             </div>
-                <button type="button" class="trigger-btn optimize" onclick="autoOptimizeRocket()">⚡ Auto-Optimize Rocket (MDO)</button>
-                <button type="button" class="trigger-btn demo" onclick="loadPresentationDemo()">🎯 Load Presentation Demo</button>
-                <button type="button" class="trigger-btn" onclick="applyPreset('HYDROLOX')">Preset: Hydrolox (H₂/O₂)</button>
-                <button type="button" class="trigger-btn" onclick="applyPreset('METHALOX')">Preset: Methalox (CH₄/O₂)</button>
-                <button type="button" class="trigger-btn" onclick="applyPreset('ETHALOX')">Preset: Ethalox (C₂H₅OH/O₂)</button>
-                <button type="button" class="trigger-btn secondary" onclick="applyPreset('COLD_GAS_N2')">Preset: Cold-Gas N₂</button>
+                <button type="button" id="autoOptimizeButton" class="trigger-btn optimize" onclick="autoOptimizeRocket()">⚡ Auto-Optimize Rocket (MDO)</button>
+                <button type="button" class="trigger-btn demo pro-only-control" onclick="loadPresentationDemo()">🎯 Load Presentation Demo</button>
+                <button type="button" class="trigger-btn pro-only-control" onclick="applyPreset('HYDROLOX')">Preset: Hydrolox (H₂/O₂)</button>
+                <button type="button" class="trigger-btn pro-only-control" onclick="applyPreset('METHALOX')">Preset: Methalox (CH₄/O₂)</button>
+                <button type="button" class="trigger-btn pro-only-control" onclick="applyPreset('ETHALOX')">Preset: Ethalox (C₂H₅OH/O₂)</button>
+                <button type="button" class="trigger-btn secondary pro-only-control" onclick="applyPreset('COLD_GAS_N2')">Preset: Cold-Gas N₂</button>
             </div>
 
             <div class="opt-banner" id="optSummaryBanner"></div>
+            <div class="student-motor-guide" id="studentMotorGuide">
+                <strong>🎓 4-Foot Student Build:</strong>
+                Uses low-cost PETG/birch/phenolic materials. This simulation does not estimate or recommend a motor class; select only an appropriately certified commercial motor using manufacturer data and a qualified NAR/Tripoli mentor.
+            </div>
 
-            <div class="material-group">
+            <div class="material-group student-pro-chemistry">
                 <h3>1. Reactive Elements &amp; Feed Gases (Molar Ratio)</h3>
                 <div class="workspace-flex">
                     <div class="atomic-node"><span>💧</span><label for="hydrogen_atoms">Hydrogen (H)</label><input type="number" id="hydrogen_atoms" value="8" min="0" step="1"></div>
@@ -531,7 +562,7 @@
                     <div class="atomic-node"><span>🌫️</span><label for="co2_gas">Carbon Dioxide (CO₂)</label><input type="number" id="co2_gas" value="0" min="0" step="0.5"></div>
                 </div>
             </div>
-            <div class="material-group">
+            <div class="material-group student-pro-chemistry">
                 <h3>2. Subatomic Charge &amp; Nuclear Balance</h3>
                 <div class="workspace-flex">
                     <div class="atomic-node"><span>➕</span><label for="protons">Protons (p⁺)</label><input type="number" id="protons" value="12" min="0" step="1"></div>
@@ -580,10 +611,11 @@
                     <div id="bomDryMassBadge" style="background: var(--panel-slate); border: 1px solid var(--border-slate); padding: 9px 12px; border-radius: 6px; font-family: monospace; color: var(--cyan); font-weight: bold;">-</div>
                 </div>
                 <div class="input-group">
-                    <label>Lowest Safe Vehicle Cost</label>
+                    <label id="costModeLabel">Estimated BOM Material Cost</label>
                     <div id="bomTotalCostBadge" style="background: var(--panel-slate); border: 1px solid var(--emerald); padding: 9px 12px; border-radius: 6px; font-family: monospace; color: var(--emerald); font-weight: bold;">-</div>
                 </div>
             </div>
+            <p class="section-desc">Material costs are illustrative estimates based on assumed cost per kilogram. They exclude the motor, electronics, recovery system, hardware, labor, tools, launch fees, and shipping; they are not a purchase quote or complete build budget.</p>
 
             <div id="studentToolsDrawer" style="background: rgba(16, 185, 129, 0.09); border: 1px solid var(--emerald); border-radius: 8px; padding: 12px 15px; margin-bottom: 16px; font-size: 0.85rem;">
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
@@ -600,7 +632,6 @@
             <div class="cad-grid">
                 <div>
                      <canvas id="rocketCadCanvas" class="cad-canvas" width="380" height="460"></canvas>
-                </div>
                 </div>
                 <div style="overflow-x: auto;">
                     <table class="bom-table">
@@ -745,6 +776,9 @@
     }
 
     function applyPreset(type) {
+        if (isStudentSafeMode() && type !== "COLD_GAS_N2") {
+            setEngineeringMode("PRO");
+        }
         const presets = {
             HYDROLOX: { h: 8, c: 0, o: 4, n2: 0, h2o: 0, co2: 0, pc: 2.5 },
             METHALOX: { h: 8, c: 2, o: 8, n2: 0, h2o: 0, co2: 0, pc: 3.5 },
@@ -802,9 +836,26 @@
         const propKey = detectPropellantKey();
         const studentMode = isStudentSafeMode();
         const profile = studentMode ? STUDENT_SOLID_MOTOR_PROFILE : PROPELLANT_CLASSES[propKey];
-        const targetKm = Math.max(0.1, getSafeNumber('target_altitude_km', 5.0));
-        const dryKg = Math.max(0.2, getSafeNumber('dry_mass_kg', 7.0));
-        const bodyCm = Math.max(2.0, getSafeNumber('body_diameter_cm', 14.0));
+        if (studentMode) {
+            const fixedScale = VEHICLE_SCALES.IS_4FT;
+            document.getElementById('chamber_pressure_mpa').value = "2.5";
+            document.getElementById('throat_diameter_mm').value = fixedScale.throatMm.toFixed(1);
+            document.getElementById('liftoff_mass_kg').value = fixedScale.wetKg.toFixed(1);
+            document.getElementById('dry_mass_kg').value = fixedScale.dryKg.toFixed(1);
+            document.getElementById('body_diameter_cm').value = fixedScale.bodyCm.toFixed(1);
+            document.getElementById('target_altitude_km').value = fixedScale.targetKm.toFixed(1);
+            const banner = document.getElementById('optSummaryBanner');
+            if (banner) {
+                banner.style.display = "block";
+                banner.style.borderColor = "var(--emerald)";
+                banner.innerHTML = "<strong>🎓 Student 4-Foot Build Locked:</strong> Safe mode uses the fixed 11.5 kg wet / 5.5 kg dry low-cost configuration. Liquid propellants and industrial vehicle classes remain unavailable.";
+            }
+            runSimulation();
+            return;
+        }
+        const targetKm = studentMode ? 3.5 : Math.max(0.1, getSafeNumber('target_altitude_km', 5.0));
+        const dryKg = studentMode ? 5.5 : Math.max(0.2, getSafeNumber('dry_mass_kg', 7.0));
+        const bodyCm = studentMode ? 10.2 : Math.max(2.0, getSafeNumber('body_diameter_cm', 14.0));
 
         if (propKey === "HYDROLOX") {
             document.getElementById('hydrogen_atoms').value = 8;
@@ -827,9 +878,9 @@
         let best = null;
         let evalCount = 0;
 
-        for (let pc = 1.0; pc <= 15.0; pc += 0.5) {
-            for (let throat = 6.0; throat <= 60.0; throat += 2.0) {
-                for (let mult = 1.25; mult <= 12.0; mult += 0.25) {
+        for (let pc = 1.0; pc <= (studentMode ? 5.0 : 15.0); pc += 0.5) {
+            for (let throat = 6.0; throat <= (studentMode ? 16.0 : 60.0); throat += 2.0) {
+                for (let mult = 1.25; mult <= (studentMode ? 2.09 : 12.0); mult += 0.25) {
                     evalCount++;
                     const wetKg = +(dryKg * mult).toFixed(2);
                     const res = simulateFastApogee(profile, pc, throat, wetKg, dryKg, bodyCm);
@@ -865,6 +916,7 @@
     }
 
     function loadPresentationDemo() {
+        if (isStudentSafeMode()) setEngineeringMode("PRO");
         applyPreset('METHALOX');
         document.getElementById('dry_mass_kg').value = 8.0;
         document.getElementById('body_diameter_cm').value = 15.0;
@@ -1001,8 +1053,7 @@
         const twr = thrust_n / liftoff_weight_n;
         const propellant_mass_kg = liftoff_mass_kg - dry_mass_kg;
         if (studentMode) {
-            const estimatedImpulseNs = estimateStudentMotorImpulseNs(propellant_mass_kg);
-            document.getElementById('resPropClass').textContent = `${profile.name} — Estimated ${getCommercialMotorClass(estimatedImpulseNs)} (~${estimatedImpulseNs.toFixed(0)} N·s; guide only)`;
+            document.getElementById('resPropClass').textContent = `${profile.name} — Motor selection is not modeled; use certified manufacturer data and mentor guidance.`;
         }
         const burn_time_s = propellant_mass_kg / Math.max(mass_flow_rate, 0.0001);
         const delta_v = effective_ve * Math.log(liftoff_mass_kg / dry_mass_kg);
@@ -1387,6 +1438,10 @@ function evaluateEngineeringStrengths(ctx) {
 
     function onVehicleScaleChange() {
         const scaleKey = document.getElementById('vehicle_scale').value;
+        if (isStudentSafeMode() && scaleKey !== "IS_4FT") {
+            document.getElementById('vehicle_scale').value = "IS_4FT";
+            return;
+        }
         const cfg = VEHICLE_SCALES[scaleKey];
         if (!cfg) return;
         document.getElementById('dry_mass_kg').value = cfg.dryKg;
@@ -1398,18 +1453,18 @@ function evaluateEngineeringStrengths(ctx) {
     }
 
     const STUDENT_SOLID_MOTOR_PROFILE = {
-        name: "Commercial Composite Solid Motor (APCP • NAR/Tripoli Certified)",
+        name: "Illustrative Solid-Motor Physics Approximation (Not a Certified Motor Model)",
         gamma: 1.22,
         tc: 2650.0,
         mw_gas: 0.0245,
         cleanliness_score: 74,
-        emissions: "Factory-Sealed Solid Grain Exhaust (H₂O, CO₂, N₂, HCl Trace) — Zero Cryo",
+        emissions: "Illustrative solid-motor exhaust approximation — actual emissions depend on the certified motor.",
         hazards: [
-            "Zero Liquid/Cryo Hazard: Factory-sealed single-use or reloadable commercial motor (never mix homemade propellants).",
-            "Ignition & Range Safety: Use an electric igniter with a removable safety interlock key and minimum 30–100 ft RSO perimeter.",
-            "Thermal Ejection Charge: Pack flameproof Nomex wadding/blanket between the ejection charge and ripstop parachute."
+            "No propellant handling or chemistry is modeled. Use only certified commercial motors and follow their manufacturer instructions.",
+            "Launch only through a recognized club or school program under its Range Safety Officer and applicable safety code.",
+            "The simulated thrust, burn time, and trajectory are educational approximations, not flight certification or a motor performance curve."
         ],
-        citation: "Illustrative mass-based estimate only; verify motor choice with certified manufacturer data and a qualified mentor."
+        citation: "Educational approximation only; not manufacturer motor-performance data."
     };
 
     function isStudentSafeMode() {
@@ -1434,25 +1489,50 @@ function evaluateEngineeringStrengths(ctx) {
         const student = isStudentSafeMode();
         const drawer = document.getElementById('studentToolsDrawer');
         const topBanner = document.getElementById('topStudentNotice');
+        const motorGuide = document.getElementById('studentMotorGuide');
+        const scaleSelect = document.getElementById('vehicle_scale');
+        const costLabel = document.getElementById('costModeLabel');
+        const modeSelect = document.getElementById('engineering_mode');
+        const autoOptimizeButton = document.getElementById('autoOptimizeButton');
+        const studentFixedInputs = [
+            'chamber_pressure_mpa',
+            'throat_diameter_mm',
+            'liftoff_mass_kg',
+            'dry_mass_kg',
+            'body_diameter_cm',
+            'target_altitude_km'
+        ];
+        studentFixedInputs.forEach(id => {
+            const input = document.getElementById(id);
+            if (input) input.readOnly = student;
+        });
+        if (autoOptimizeButton) {
+            autoOptimizeButton.disabled = student;
+            autoOptimizeButton.textContent = student
+                ? "🔒 Student 4-Foot Build (Fixed & Low-Cost)"
+                : "⚡ Auto-Optimize Rocket (MDO)";
+        }
+        document.querySelectorAll('.student-pro-chemistry').forEach(el => {
+            el.style.display = student ? 'none' : 'block';
+        });
+        document.querySelectorAll('.pro-only-control').forEach(el => {
+            el.style.display = student ? 'none' : '';
+        });
         if (drawer) drawer.style.display = student ? 'block' : 'none';
         if (topBanner) topBanner.style.display = student ? 'flex' : 'none';
+        if (motorGuide) motorGuide.style.display = student ? 'block' : 'none';
+        if (scaleSelect) scaleSelect.disabled = student;
+        if (costLabel) costLabel.textContent = student ? "Estimated Student BOM Materials" : "Estimated Pro BOM Materials";
+        if (modeSelect) modeSelect.style.borderColor = student ? "var(--emerald)" : "var(--cyan)";
         if (student) {
-            document.getElementById('vehicle_scale').value = "IS_4FT";
+            scaleSelect.value = "IS_4FT";
+            document.getElementById('chamber_pressure_mpa').value = "2.5";
+            document.getElementById('throat_diameter_mm').value = "12.0";
             onVehicleScaleChange();
         } else {
-            runSimulation();
+            if (scaleSelect) scaleSelect.value = "SOUNDING";
+            onVehicleScaleChange();
         }
-    }    function estimateStudentMotorImpulseNs(propellantMassKg) {
-        return Math.max(0, propellantMassKg) * 195;
-    }
-
-    function getCommercialMotorClass(totalImpulseNs) {
-        if (totalImpulseNs < 80) return "Below G-Class range";
-        if (totalImpulseNs <= 160) return "G-Class (80–160 N·s)";
-        if (totalImpulseNs <= 320) return "H-Class (160–320 N·s)";
-        if (totalImpulseNs <= 640) return "I-Class (320–640 N·s)";
-        if (totalImpulseNs <= 1280) return "J-Class (640–1,280 N·s)";
-        return "Above J-Class range — mentor review required";
     }
 
     const STUDENT_SAFE_MATERIALS = {
@@ -1555,14 +1635,12 @@ function evaluateEngineeringStrengths(ctx) {
         const p4 = parts[4], p5 = parts[5], p6 = parts[6];
 
         if (student) {
-            const estImpulseNs = estimateStudentMotorImpulseNs(propKg);
-            const motorClass = getCommercialMotorClass(estImpulseNs);
             const steps = [
                 { title: "Phase 1 — Free School / Library 3D Printing & Laser Cutting", detail: `3D-print the <strong>${p0.mat.name}</strong> nose cone (${p0.partMass} kg) and <strong>${p1.mat.name}</strong> avionics sled at your high school robotics lab, and laser-cut <strong>${p6.mat.name}</strong> swept fins + centering rings at Oak Park Public Library or CPL Maker Lab.` },
                 { title: "Phase 2 — Airframe Slotting & Commercial Motor Mount Bonding (Zero Cryo)", detail: `Slot the <strong>${p2.mat.name}</strong> lower airframe (${bodyCm} cm Ø) and bond the <strong>${p4.mat.name}</strong> (${p4.partMass} kg) with 2-part structural epoxy and plywood centering rings.` },
                 { title: "Phase 3 — Through-the-Wall Fin Alignment & Epoxy Fillets", detail: `Seat the <strong>${p6.mat.name}</strong> fins (${p6.partMass} kg) through the airframe slots directly onto the motor tube using an alignment jig (±0.5°), then apply smooth structural epoxy fillets.` },
                 { title: "Phase 4 — Kevlar Shock Cord, Nomex Shield & Parachute Rigging", detail: `Anchor the <strong>${p3.mat.name}</strong> recovery harness to the forward centering ring, pack a ripstop nylon parachute inside a flameproof Nomex blanket, and mount a barometric recording altimeter in the upper bay.` },
-                { title: "Phase 5 — CG / CP Stability Check & Certified Commercial Motor Selection", detail: `Verify Center of Gravity (CG) sits <strong>1.5–2.0 body calibers forward of Center of Pressure (CP)</strong> with motor installed. App estimate: <strong>${motorClass}</strong> (~${estImpulseNs.toFixed(0)} N·s; guide only). Confirm the exact certified motor using manufacturer data and a qualified NAR/Tripoli mentor—never mix raw chemicals.` },
+                { title: "Phase 5 — CG / CP Stability Check & Certified Commercial Motor Selection", detail: `Verify Center of Gravity (CG) sits <strong>1.5–2.0 body calibers forward of Center of Pressure (CP)</strong> with the selected motor installed. This app does not estimate motor class or performance; choose only an appropriately certified commercial motor using manufacturer data and a qualified NAR/Tripoli mentor—never mix raw chemicals.` },
                 { title: "Phase 6 — Mentor Inspection & Sanctioned Club Launch", detail: `Have your school IS advisor and NAR/Tripoli mentor inspect rail buttons, shear pins, and ignition continuity before flying under a Range Safety Officer (RSO) at an Illinois club launch.` }
             ];
             container.innerHTML = steps.map(s => `<div class="build-step"><strong>${s.title}:</strong> ${s.detail}</div>`).join("");
@@ -1740,6 +1818,10 @@ function evaluateEngineeringStrengths(ctx) {
     }
     function renderAssemblyStep(stepNum) {
         if (!assemblyPartsCache || assemblyPartsCache.length < 7) return;
+        if (assemblyDropAnimId !== null) {
+            cancelAnimationFrame(assemblyDropAnimId);
+            assemblyDropAnimId = null;
+        }
         const student = isStudentSafeMode();
         const p0 = assemblyPartsCache[0], p1 = assemblyPartsCache[1], p2 = assemblyPartsCache[2];
         const p3 = assemblyPartsCache[3], p4 = assemblyPartsCache[4], p5 = assemblyPartsCache[5], p6 = assemblyPartsCache[6];
