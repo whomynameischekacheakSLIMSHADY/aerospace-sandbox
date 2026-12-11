@@ -414,6 +414,98 @@ const UNIVERSAL_GAS_CONSTANT = 8.314462618;
      let cadDragging = false;
      let cadLastX = 0;
 
+     function gaussianRandom() {
+         let u = 0, v = 0;
+         while (u === 0) u = Math.random();
+         while (v === 0) v = Math.random();
+         return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+     }
+
+     function runSixDofWindStudy() {
+         const windMs = getSafeSignedNumber('illinoisWindMs', 5);
+         const gustMs = getSafeSignedNumber('gustMs', 2);
+         const parachuteCdA = Math.max(0.1, getSafeNumber('parachuteCdA', 1.8));
+         const runs = Math.max(25, Math.min(3000, Math.round(getSafeNumber('dispersionRuns', 500))));
+         const points = [];
+         let sumX = 0, sumY = 0;
+
+         for (let i = 0; i < runs; i++) {
+             let x = 0, y = 0, z = 0;
+             let vx = 0, vy = 0, vz = 0;
+             let altitude = lastSimData ? lastSimData.maxAltM : 3500;
+             const randomWind = windMs + gaussianRandom() * gustMs;
+             const randomCdA = parachuteCdA * (0.9 + gaussianRandom() * 0.08);
+             const mass = Math.max(0.5, getSafeNumber('dry_mass_kg', 7));
+             const dt = 0.25;
+
+             while (altitude > 0 && altitude < 100000 && points.length < 250000) {
+                 const ground = Math.pow(0.5, Math.max(0, altitude) / 500);
+                 const windAtAltitude = randomWind * (0.35 + 0.65 * ground);
+                 const gust = gaussianRandom() * gustMs * 0.15;
+                 const relVx = vx - (windAtAltitude + gust);
+                 const relVy = vy;
+                 const relVz = vz;
+                 const speed = Math.sqrt(relVx * relVx + relVy * relVy + relVz * relVz);
+                 const rho = 1.225 * Math.exp(-Math.max(0, altitude) / 8500);
+                 const dragFactor = 0.5 * rho * randomCdA * speed / mass;
+
+                 vx -= dragFactor * relVx * dt;
+                 vy -= dragFactor * relVy * dt;
+                 vz -= dragFactor * relVz * dt;
+                 vz -= STANDARD_GRAVITY * dt;
+                 x += vx * dt;
+                 y += vy * dt;
+                 altitude += vz * dt;
+                 if (altitude < 0) altitude = 0;
+                 if (!Number.isFinite(x) || !Number.isFinite(y)) break;
+             }
+             sumX += x;
+             sumY += y;
+             points.push({ x, y });
+         }
+
+         const meanX = sumX / runs;
+         const meanY = sumY / runs;
+         const varianceX = points.reduce((sum, p) => sum + (p.x - meanX) ** 2, 0) / runs;
+         const varianceY = points.reduce((sum, p) => sum + (p.y - meanY) ** 2, 0) / runs;
+         const sigmaX = Math.sqrt(varianceX);
+         const sigmaY = Math.sqrt(varianceY);
+         const maxRadius = points.reduce((max, p) => Math.max(max, Math.hypot(p.x - meanX, p.y - meanY)), 1);
+
+         document.getElementById('sixDofResult').innerHTML =
+             `<strong>${runs}-run conceptual dispersion:</strong> ` +
+             `mean ${meanX.toFixed(1)} E / ${meanY.toFixed(1)} N m; ` +
+             `1σ ${sigmaX.toFixed(1)} × ${sigmaY.toFixed(1)} m; ` +
+             `max radius ${maxRadius.toFixed(1)} m. ` +
+             `<span style="color:var(--amber)">Educational 6-DOF-style estimate—not a landing safety boundary.</span>`;
+
+         const canvas = document.getElementById('sixDofCanvas');
+         if (!canvas) return;
+         const ctx = canvas.getContext('2d');
+         const w = canvas.width, h = canvas.height;
+         ctx.clearRect(0, 0, w, h);
+         ctx.fillStyle = "#0f172a"; ctx.fillRect(0, 0, w, h);
+         ctx.strokeStyle = "rgba(148,163,184,.18)";
+         for (let i = 0; i <= 8; i++) {
+             const x = 30 + (w - 60) * i / 8;
+             const y = 20 + (h - 40) * i / 8;
+             ctx.beginPath(); ctx.moveTo(x, 20); ctx.lineTo(x, h - 20); ctx.stroke();
+             ctx.beginPath(); ctx.moveTo(30, y); ctx.lineTo(w - 30, y); ctx.stroke();
+         }
+         const scale = Math.max(10, ...points.map(p => Math.max(Math.abs(p.x - meanX), Math.abs(p.y - meanY))));
+         ctx.fillStyle = "#38bdf8";
+         points.forEach(p => {
+             const px = w / 2 + ((p.x - meanX) / scale) * (w * 0.42);
+             const py = h / 2 - ((p.y - meanY) / scale) * (h * 0.42);
+             ctx.fillRect(px, py, 2, 2);
+         });
+         ctx.strokeStyle = "#4ade80"; ctx.lineWidth = 2;
+         ctx.beginPath(); ctx.ellipse(w / 2, h / 2, sigmaX / scale * w * 0.42, sigmaY / scale * h * 0.42, 0, 0, Math.PI * 2); ctx.stroke();
+         ctx.fillStyle = "#f97316"; ctx.beginPath(); ctx.arc(w / 2, h / 2, 4, 0, Math.PI * 2); ctx.fill();
+         ctx.fillStyle = "#94a3b8"; ctx.font = "11px monospace";
+         ctx.fillText("Landing dispersion plane (1 sigma ellipse)", 12, 16);
+     }
+
      function initInteractiveCad() {
          const canvas = document.getElementById('threeCadCanvas');
          const status = document.getElementById('threeCadStatus');
@@ -480,7 +572,7 @@ const UNIVERSAL_GAS_CONSTANT = 8.314462618;
      }
 
      function initCadFallback(canvas, status) {
-         status.textContent = "Interactive 2.5D CAD fallback (WebGL unavailable). Drag to rotate.";
+         status.textContent = "Interactive 2.5D CAD cutaway. Drag to rotate.";
          const ctx = canvas.getContext('2d');
          const draw = () => {
              const w = canvas.width, h = canvas.height;
@@ -488,7 +580,19 @@ const UNIVERSAL_GAS_CONSTANT = 8.314462618;
              ctx.fillStyle = "#0f172a"; ctx.fillRect(0, 0, w, h);
              const cx = w / 2;
              const depth = 18 * Math.cos(cadAngle);
-             ctx.fillStyle = "#94a3b8"; ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2;
+             const bodyGradient = ctx.createLinearGradient(cx - 56, 0, cx + 56, 0);
+             bodyGradient.addColorStop(0, "#475569");
+             bodyGradient.addColorStop(0.5, "#cbd5e1");
+             bodyGradient.addColorStop(1, "#475569");
+             ctx.strokeStyle = "rgba(56,189,248,.18)";
+             ctx.lineWidth = 1;
+             for (let gy = 40; gy < h; gy += 30) {
+                 ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
+             }
+             ctx.setLineDash([5, 5]);
+             ctx.beginPath(); ctx.moveTo(cx, 18); ctx.lineTo(cx, h - 18); ctx.stroke();
+             ctx.setLineDash([]);
+             ctx.fillStyle = bodyGradient; ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2;
              ctx.beginPath();
              ctx.moveTo(cx - 38 - depth, 58); ctx.lineTo(cx + 38 + depth, 58);
              ctx.lineTo(cx + 38 + depth, 210); ctx.lineTo(cx - 38 - depth, 210);

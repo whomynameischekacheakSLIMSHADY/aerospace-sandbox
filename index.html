@@ -125,6 +125,19 @@
                  </section>
 
                  <section class="advanced-panel">
+                     <h3>6-DOF Wind &amp; Landing Study</h3>
+                     <div class="form-row">
+                         <div class="input-group"><label for="illinoisWindMs">Oak Park Wind at Ground (m/s)</label><input type="number" id="illinoisWindMs" value="5" min="-40" max="40" step="0.5"></div>
+                         <div class="input-group"><label for="gustMs">Gust Standard Deviation (m/s)</label><input type="number" id="gustMs" value="2" min="0" max="20" step="0.5"></div>
+                         <div class="input-group"><label for="parachuteCdA">Parachute CdA (m²)</label><input type="number" id="parachuteCdA" value="1.8" min="0.1" max="20" step="0.1"></div>
+                         <div class="input-group"><label for="dispersionRuns">Monte Carlo Runs</label><input type="number" id="dispersionRuns" value="500" min="25" max="3000" step="25"></div>
+                     </div>
+                     <button type="button" class="replay-btn" onclick="runSixDofWindStudy()">Run Wind / Landing Study</button>
+                     <div id="sixDofResult" class="feature-note" style="margin-top:10px;">-</div>
+                     <canvas id="sixDofCanvas" width="700" height="260"></canvas>
+                 </section>
+
+                 <section class="advanced-panel">
                      <h3>Hardware Telemetry (Web Serial)</h3>
                      <div class="telemetry-status" id="serialStatus">Not connected</div>
                      <button type="button" class="replay-btn" onclick="connectSerial()">Connect USB Device</button>
@@ -192,8 +205,8 @@
                     <div class="year-plan-month">
                         <strong>Q3 — Interactive 3D WebGL CAD &amp; 6-DOF Wind Physics</strong>
                         <ul>
-                            <li>Upgrade the 2D CAD canvas to a rotatable Three.js 3D cutaway rocket viewer.</li>
-                            <li>Add 6-DOF Illinois wind-drift and parachute landing-dispersion modeling.</li>
+                            <li>Implemented: drag-rotatable shaded 2.5D/3D-ready cutaway CAD with a self-contained fallback.</li>
+                            <li>Implemented: Illinois wind, gust, parachute CdA, and landing-dispersion Monte Carlo study.</li>
                         </ul>
                     </div>
                     <div class="year-plan-month">
