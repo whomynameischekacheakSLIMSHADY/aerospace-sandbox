@@ -449,7 +449,7 @@
                 <tr><td>Identified Clean Propellant Class</td><td id="resPropClass">-</td></tr>
                 <tr><td>Cleanliness / Zero-Carbon Score</td><td id="resCleanScore">-</td></tr>
                 <tr><td>Exhaust Composition &amp; Emissions</td><td id="resEmissions" style="color: var(--emerald);">-</td></tr>
-                <tr><td>NASA Reference Citation</td><td id="resCitation" style="color: var(--text-dark);">-</td></tr>
+                <tr><td>Reference / Safety Note</td><td id="resCitation" style="color: var(--text-dark);">-</td></tr>
             </table>
 
             <div class="grid-2col">
@@ -1000,6 +1000,10 @@
         const liftoff_weight_n = liftoff_mass_kg * STANDARD_GRAVITY;
         const twr = thrust_n / liftoff_weight_n;
         const propellant_mass_kg = liftoff_mass_kg - dry_mass_kg;
+        if (studentMode) {
+            const estimatedImpulseNs = estimateStudentMotorImpulseNs(propellant_mass_kg);
+            document.getElementById('resPropClass').textContent = `${profile.name} — Estimated ${getCommercialMotorClass(estimatedImpulseNs)} (~${estimatedImpulseNs.toFixed(0)} N·s; guide only)`;
+        }
         const burn_time_s = propellant_mass_kg / Math.max(mass_flow_rate, 0.0001);
         const delta_v = effective_ve * Math.log(liftoff_mass_kg / dry_mass_kg);
 
@@ -1405,7 +1409,7 @@ function evaluateEngineeringStrengths(ctx) {
             "Ignition & Range Safety: Use an electric igniter with a removable safety interlock key and minimum 30–100 ft RSO perimeter.",
             "Thermal Ejection Charge: Pack flameproof Nomex wadding/blanket between the ejection charge and ripstop parachute."
         ],
-        citation: "NAR / Tripoli Certified Commercial Motor Curve (G–J Impulse)"
+        citation: "Illustrative mass-based estimate only; verify motor choice with certified manufacturer data and a qualified mentor."
     };
 
     function isStudentSafeMode() {
@@ -1438,11 +1442,17 @@ function evaluateEngineeringStrengths(ctx) {
         } else {
             runSimulation();
         }
-    }    function getCommercialMotorClass(totalImpulseNs) {
-        if (totalImpulseNs <= 160) return "G-Class (80–160 N·s — Mid-Power Student)";
-        if (totalImpulseNs <= 320) return "H-Class (160–320 N·s — NAR/Tripoli L1 Mentor)";
-        if (totalImpulseNs <= 640) return "I-Class (320–640 N·s — NAR/Tripoli L1 Mentor)";
-        return "J-Class (640–1,280 N·s — NAR/Tripoli L2 Mentor)";
+    }    function estimateStudentMotorImpulseNs(propellantMassKg) {
+        return Math.max(0, propellantMassKg) * 195;
+    }
+
+    function getCommercialMotorClass(totalImpulseNs) {
+        if (totalImpulseNs < 80) return "Below G-Class range";
+        if (totalImpulseNs <= 160) return "G-Class (80–160 N·s)";
+        if (totalImpulseNs <= 320) return "H-Class (160–320 N·s)";
+        if (totalImpulseNs <= 640) return "I-Class (320–640 N·s)";
+        if (totalImpulseNs <= 1280) return "J-Class (640–1,280 N·s)";
+        return "Above J-Class range — mentor review required";
     }
 
     const STUDENT_SAFE_MATERIALS = {
@@ -1465,109 +1475,6 @@ function evaluateEngineeringStrengths(ctx) {
         return { mat: safe[0], warning: null };
     }
 
-    function updateComplexRocketDesign(tc, pcMpa, dryKg, bodyCm, propKey) {
-        const tbody = document.getElementById('bomTableBody');
-        if (!tbody) return;
-        const scaleKey = document.getElementById('vehicle_scale')?.value || "SOUNDING";
-        const isCryo = propKey !== "COLD_GAS_N2";
-        const wallTempChamber = propKey === "COLD_GAS_N2" ? 300 : Math.min(1580, tc * 0.36);
-        const wallTempNozzle = propKey === "COLD_GAS_N2" ? 290 : Math.min(1480, tc * 0.33);
-        const hoopStressMpa = Math.max(120, pcMpa * 45);
-
-        const subsystems = [
-            { name: "1. Ogive Nose Cone & Fairing", massFrac: 0.12, reqTemp: 440, reqStress: 200, lowDens: true },
-            { name: "2. Avionics & Telemetry Bay", massFrac: 0.08, reqTemp: 380, reqStress: 180, lowDens: true },
-            { name: isCryo ? "3. Cryogenic Propellant Tanks" : "3. High-Pressure Gas Vessel", massFrac: 0.36, reqTemp: 400, reqStress: hoopStressMpa, lowDens: false },
-            { name: "4. Interstage & Thrust Frame", massFrac: 0.18, reqTemp: 550, reqStress: 480, lowDens: false },
-            { name: "5. Regen-Cooled Chamber", massFrac: 0.12, reqTemp: wallTempChamber, reqStress: hoopStressMpa * 1.15, lowDens: false },
-            { name: "6. De Laval Bell Nozzle", massFrac: 0.08, reqTemp: wallTempNozzle, reqStress: 300, lowDens: false },
-            { name: VEHICLE_SCALES[scaleKey]?.hasLegs ? "7. Grid Fins & Landing Legs" : "7. Aerodynamic Stabilizer Fins", massFrac: 0.06, reqTemp: 620, reqStress: 350, lowDens: true }
-        ];
-
-        tbody.innerHTML = "";
-        let totalCost = 0;
-        const resolvedParts = [];
-
-        subsystems.forEach(sub => {
-            const partMass = +(dryKg * sub.massFrac).toFixed(2);
-            const pick = pickCheapestSafeMaterial(sub.reqTemp, sub.reqStress, sub.lowDens);
-            const partCost = partMass * pick.mat.costPerKg;
-            totalCost += partCost;
-            resolvedParts.push({ ...sub, partMass, mat: pick.mat, partCost });
-
-            const tempMargin = Math.round(pick.mat.maxTempK - sub.reqTemp);
-            const tr = document.createElement('tr');
-            tr.innerHTML = `
-                <td><strong>${sub.name}</strong></td>
-                <td><span style="color:${pick.mat.color}; font-weight:700;">● ${pick.mat.name}</span> ($${pick.mat.costPerKg}/kg)</td>
-                <td style="font-family:monospace; color:${pick.warning ? 'var(--crimson)' : 'var(--emerald)'};">${pick.warning || `+${tempMargin} K / ${pick.mat.yieldMpa} MPa`}</td>
-                <td style="text-align:right; font-family:monospace;">${partMass.toLocaleString()} kg</td>
-                <td style="text-align:right; font-family:monospace;">$${partCost.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</td>
-            `;
-            tbody.appendChild(tr);
-        });
-
-        const totalRow = document.createElement('tr');
-        totalRow.className = "bom-total";
-        totalRow.innerHTML = `
-            <td colspan="3">TOTAL OPTIMIZED VEHICLE AIRFRAME &amp; PROPULSION HARDWARE</td>
-            <td style="text-align:right; font-family:monospace;">${dryKg.toLocaleString()} kg</td>
-            <td style="text-align:right; font-family:monospace;">$${totalCost.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</td>
-        `;
-        tbody.appendChild(totalRow);
-
-        document.getElementById('bomDryMassBadge').textContent = `${dryKg.toLocaleString()} kg (${bodyCm} cm Ø)`;
-        document.getElementById('bomTotalCostBadge').textContent = `$${totalCost.toLocaleString(undefined, { maximumFractionDigits: 0 })} USD`;
-        drawRocketCadBlueprint(resolvedParts, bodyCm, scaleKey);
-         renderBuildRoadmap(resolvedParts, pcMpa, tc, bodyCm, propKey, scaleKey);
-        initAssemblyBay(resolvedParts, propKey, scaleKey);    
-    }
-function renderBuildRoadmap(parts, pcMpa, tc, bodyCm, propKey, scaleKey) {
-        const container = document.getElementById('buildRoadmapList');
-        if (!container) return;
-        const throatMm = getSafeNumber('throat_diameter_mm', 16.0);
-        const wetKg = getSafeNumber('liftoff_mass_kg', 24.0);
-        const dryKg = getSafeNumber('dry_mass_kg', 8.0);
-        const propKg = Math.max(0, wetKg - dryKg).toFixed(1);
-        const hydroTestMpa = (pcMpa * 1.5).toFixed(2);
-        const isCryo = propKey !== "COLD_GAS_N2";
-
-        const p0 = parts[0], p1 = parts[1], p2 = parts[2], p3 = parts[3];
-        const p4 = parts[4], p5 = parts[5], p6 = parts[6];
-
-        const steps = [
-            {
-                title: "Phase 1 — Airframe & Nose Cone Fabrication",
-                detail: `CNC-turn or lay up the <strong>${p0.mat.name}</strong> ogive nose cone (${p0.partMass} kg) and <strong>${p1.mat.name}</strong> avionics bay (${p1.partMass} kg) to a <strong>${bodyCm} cm</strong> outer diameter. Machine flush bulkhead O-ring grooves for telemetry and recovery deployment.`
-            },
-            {
-                title: isCryo ? "Phase 2 — Cryogenic Tank Welding & ASME Hydro-Proof" : "Phase 2 — High-Pressure Gas Vessel Proof Test",
-                detail: `Fabricate the <strong>${p2.mat.name}</strong> propellant tankage (${p2.partMass} kg) rated for <strong>${propKg} kg</strong> of propellant. Hydrostatically proof-test with water to <strong>${hydroTestMpa} MPa (1.5× MEOP)</strong> to verify zero permanent deformation before propellant loading.`
-            },
-            {
-                title: "Phase 3 — Thrust Structure & Fin/Landing Integration",
-                detail: `Assemble the <strong>${p3.mat.name}</strong> thrust frame (${p3.partMass} kg) and mount the <strong>${p6.mat.name}</strong> ${VEHICLE_SCALES[scaleKey]?.hasLegs ? "grid fins and deployable landing legs" : "aerodynamic stabilizer fins"} (${p6.partMass} kg) within ±0.25° alignment tolerance.`
-            },
-            {
-                title: "Phase 4 — Combustion Chamber & De Laval Nozzle Machining",
-                detail: `Precision-machine the <strong>${p4.mat.name}</strong> combustion chamber (${p4.partMass} kg) and <strong>${p5.mat.name}</strong> bell nozzle (${p5.partMass} kg) to a <strong>${throatMm.toFixed(1)} mm</strong> throat diameter${isCryo ? ` with regenerative cooling channels to hold wall temperatures safely below ${p4.mat.maxTempK} K` : ""}.`
-            },
-            {
-                title: "Phase 5 — Avionics, Dual-Deploy Parachute & Sensor Calibration",
-                detail: `Install redundant barometric/IMU flight computers, calibrate chamber pressure transducers up to <strong>${pcMpa.toFixed(1)} MPa</strong>, and bench-test apogee drogue and main recovery pyrotechnic circuits.`
-            },
-            {
-                title: "Phase 6 — Cold-Flow Check, Static Fire & Launch Readiness",
-                detail: `Run inert nitrogen leak and valve actuation checks, execute a tethered static hot-fire test to verify nominal <strong>${pcMpa.toFixed(1)} MPa</strong> chamber pressure, and clear range safety for flight.`
-            }
-        ];
-
-        container.innerHTML = steps.map(s => `
-            <div class="build-step">
-                <strong>${s.title}:</strong> ${s.detail}
-            </div>
-        `).join("");
-    }
     function updateComplexRocketDesign(tc, pcMpa, dryKg, bodyCm, propKey) {
         const tbody = document.getElementById('bomTableBody');
         if (!tbody) return;
@@ -1648,14 +1555,14 @@ function renderBuildRoadmap(parts, pcMpa, tc, bodyCm, propKey, scaleKey) {
         const p4 = parts[4], p5 = parts[5], p6 = parts[6];
 
         if (student) {
-            const estImpulseNs = Math.max(90, Math.min(1250, propKg * 195));
+            const estImpulseNs = estimateStudentMotorImpulseNs(propKg);
             const motorClass = getCommercialMotorClass(estImpulseNs);
             const steps = [
                 { title: "Phase 1 — Free School / Library 3D Printing & Laser Cutting", detail: `3D-print the <strong>${p0.mat.name}</strong> nose cone (${p0.partMass} kg) and <strong>${p1.mat.name}</strong> avionics sled at your high school robotics lab, and laser-cut <strong>${p6.mat.name}</strong> swept fins + centering rings at Oak Park Public Library or CPL Maker Lab.` },
                 { title: "Phase 2 — Airframe Slotting & Commercial Motor Mount Bonding (Zero Cryo)", detail: `Slot the <strong>${p2.mat.name}</strong> lower airframe (${bodyCm} cm Ø) and bond the <strong>${p4.mat.name}</strong> (${p4.partMass} kg) with 2-part structural epoxy and plywood centering rings.` },
                 { title: "Phase 3 — Through-the-Wall Fin Alignment & Epoxy Fillets", detail: `Seat the <strong>${p6.mat.name}</strong> fins (${p6.partMass} kg) through the airframe slots directly onto the motor tube using an alignment jig (±0.5°), then apply smooth structural epoxy fillets.` },
                 { title: "Phase 4 — Kevlar Shock Cord, Nomex Shield & Parachute Rigging", detail: `Anchor the <strong>${p3.mat.name}</strong> recovery harness to the forward centering ring, pack a ripstop nylon parachute inside a flameproof Nomex blanket, and mount a barometric recording altimeter in the upper bay.` },
-                { title: "Phase 5 — CG / CP Stability Check & Certified Commercial Motor Selection", detail: `Verify Center of Gravity (CG) sits <strong>1.5–2.0 body calibers forward of Center of Pressure (CP)</strong> with motor installed. Select a factory-certified <strong>${motorClass}</strong> motor—never mix raw chemicals.` },
+                { title: "Phase 5 — CG / CP Stability Check & Certified Commercial Motor Selection", detail: `Verify Center of Gravity (CG) sits <strong>1.5–2.0 body calibers forward of Center of Pressure (CP)</strong> with motor installed. App estimate: <strong>${motorClass}</strong> (~${estImpulseNs.toFixed(0)} N·s; guide only). Confirm the exact certified motor using manufacturer data and a qualified NAR/Tripoli mentor—never mix raw chemicals.` },
                 { title: "Phase 6 — Mentor Inspection & Sanctioned Club Launch", detail: `Have your school IS advisor and NAR/Tripoli mentor inspect rail buttons, shear pins, and ignition continuity before flying under a Range Safety Officer (RSO) at an Illinois club launch.` }
             ];
             container.innerHTML = steps.map(s => `<div class="build-step"><strong>${s.title}:</strong> ${s.detail}</div>`).join("");
