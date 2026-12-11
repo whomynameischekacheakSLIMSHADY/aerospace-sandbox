@@ -108,14 +108,49 @@
                      <canvas id="advancedFlightCanvas" width="700" height="260"></canvas>
                  </section>
 
-                 <section class="advanced-panel">
-                     <h3>Post-Flight Altimeter Overlay</h3>
-                     <div class="input-group"><label for="telemetryCsv">CSV: time_s,altitude_m (one row per sample)</label>
-                         <textarea id="telemetryCsv" name="telemetryCsv" aria-label="Post-flight altimeter CSV data" autocomplete="off" rows="5" style="resize:vertical;background:var(--bg-slate);border:1px solid var(--border-slate);color:white;border-radius:6px;padding:8px;"></textarea>
+                 <section class="advanced-panel altimeter-panel">
+                     <div class="altimeter-heading">
+                         <div class="altimeter-icon" aria-hidden="true">ALT</div>
+                         <div>
+                             <h3>Post-Flight Altimeter Overlay</h3>
+                             <p>Compare measured flight data with the predicted trajectory.</p>
+                         </div>
                      </div>
-                     <button type="button" class="replay-btn" onclick="loadAltimeterCsv()">Overlay Telemetry</button>
-                     <button type="button" class="replay-btn" onclick="clearAltimeterCsv()">Clear</button>
-                     <canvas id="postFlightCanvas" width="700" height="260"></canvas>
+                     <div class="altimeter-steps" aria-label="Altimeter setup steps">
+                         <span><b>1</b> Add CSV</span>
+                         <span><b>2</b> Overlay</span>
+                         <span><b>3</b> Compare</span>
+                     </div>
+                     <div class="input-group">
+                         <label for="telemetryCsv">
+                             Flight samples
+                             <span class="format-chip">time_s, altitude_m</span>
+                         </label>
+                         <textarea id="telemetryCsv" name="telemetryCsv" aria-label="Post-flight altimeter CSV data" placeholder="0,0&#10;5,320&#10;10,1180" autocomplete="off" rows="5"></textarea>
+                         <div class="csv-help">Enter one sample per line. A header row such as <code>time_s,altitude_m</code> is optional.</div>
+                     </div>
+                     <div class="altimeter-actions">
+                         <button type="button" class="replay-btn altimeter-primary" onclick="loadAltimeterCsv()">Overlay telemetry</button>
+                         <button type="button" class="replay-btn" onclick="loadExampleAltimeterCsv()">Use example</button>
+                         <button type="button" class="replay-btn" onclick="clearAltimeterCsv()">Clear</button>
+                     </div>
+                     <div class="altimeter-summary" aria-live="polite">
+                         <div class="altimeter-stat">
+                             <span>Measured samples</span>
+                             <strong id="altimeterSampleCount">0</strong>
+                         </div>
+                         <div class="altimeter-stat">
+                             <span>Measured peak</span>
+                             <strong id="altimeterPeak">--</strong>
+                         </div>
+                         <div class="altimeter-stat">
+                             <span>RMS difference</span>
+                             <strong id="altimeterRms">--</strong>
+                         </div>
+                     </div>
+                     <div class="altimeter-chart">
+                         <canvas id="postFlightCanvas" width="700" height="260" aria-label="Predicted versus measured altitude chart"></canvas>
+                     </div>
                  </section>
 
                  <section class="advanced-panel">

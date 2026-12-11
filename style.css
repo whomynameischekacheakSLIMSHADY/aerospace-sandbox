@@ -370,6 +370,146 @@
             color: var(--cyan);
             font-size: 1rem;
         }
+        .altimeter-panel {
+            border-top: 3px solid var(--cyan);
+        }
+        .altimeter-heading {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            margin-bottom: 12px;
+        }
+        .altimeter-heading h3 { margin: 0 0 3px; }
+        .altimeter-heading p {
+            margin: 0;
+            color: var(--text-dark);
+            font-size: 0.8rem;
+        }
+        .altimeter-icon {
+            width: 42px;
+            height: 42px;
+            flex: 0 0 42px;
+            display: grid;
+            place-items: center;
+            border: 1px solid rgba(98, 186, 245, 0.55);
+            border-radius: 50%;
+            color: var(--cyan);
+            font: 800 0.68rem/1 monospace;
+            background:
+                radial-gradient(circle, rgba(98, 186, 245, 0.18) 0 28%, transparent 29%),
+                repeating-radial-gradient(circle, rgba(98, 186, 245, 0.12) 0 1px, transparent 2px 6px);
+        }
+        .altimeter-steps {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            margin-bottom: 12px;
+        }
+        .altimeter-steps span {
+            min-height: 34px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 8px;
+            border-radius: 6px;
+            background: rgba(98, 186, 245, 0.07);
+            color: var(--text-dark);
+            font-size: 0.72rem;
+            font-weight: 700;
+        }
+        .altimeter-steps b {
+            width: 20px;
+            height: 20px;
+            display: grid;
+            place-items: center;
+            border-radius: 50%;
+            background: var(--cyan);
+            color: #07111d;
+            font-size: 0.68rem;
+        }
+        .altimeter-panel textarea {
+            width: 100%;
+            resize: vertical;
+            min-height: 112px;
+            background: #090e16;
+            border: 1px solid var(--border-slate);
+            color: var(--text-silver);
+            border-radius: 7px;
+            padding: 9px 10px;
+            font: 0.78rem/1.45 monospace;
+        }
+        .format-chip {
+            float: right;
+            color: var(--cyan);
+            border: 1px solid rgba(98, 186, 245, 0.28);
+            background: rgba(98, 186, 245, 0.07);
+            border-radius: 999px;
+            padding: 2px 7px;
+            font: 700 0.66rem/1.2 monospace;
+        }
+        .csv-help {
+            margin-top: 5px;
+            color: var(--text-dark);
+            font-size: 0.68rem;
+            line-height: 1.4;
+        }
+        .csv-help code { color: var(--text-silver); }
+        .altimeter-actions {
+            display: flex;
+            gap: 7px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+        .altimeter-actions .replay-btn {
+            min-height: 34px;
+            padding: 7px 10px;
+            font-size: 0.72rem;
+        }
+        .altimeter-actions .altimeter-primary {
+            background: linear-gradient(135deg, #1a91d1, #0878b6);
+            color: #fff;
+            border-color: #4bb2ed;
+        }
+        .altimeter-summary {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 7px;
+            margin-top: 12px;
+        }
+        .altimeter-stat {
+            min-width: 0;
+            border: 1px solid var(--border-slate);
+            border-radius: 7px;
+            background: rgba(9, 14, 22, 0.7);
+            padding: 8px;
+        }
+        .altimeter-stat span {
+            display: block;
+            color: var(--text-dark);
+            font-size: 0.62rem;
+            margin-bottom: 3px;
+        }
+        .altimeter-stat strong {
+            display: block;
+            color: var(--text-silver);
+            font: 800 0.82rem/1.2 monospace;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .altimeter-chart {
+            margin-top: 8px;
+            padding: 6px;
+            border: 1px solid var(--border-slate);
+            border-radius: 8px;
+            background: #090e16;
+        }
+        .altimeter-chart canvas {
+            height: 260px;
+            margin: 0;
+            border: 0;
+            background: transparent;
+        }
         .feature-note {
             color: var(--text-dark);
             font-size: 0.88rem;

@@ -186,7 +186,8 @@ const UNIVERSAL_GAS_CONSTANT = 8.314462618;
      function loadAltimeterCsv() {
          postFlightSamples = parseAltimeterCsv(document.getElementById('telemetryCsv').value);
          if (!postFlightSamples.length) {
-             document.getElementById('postFlightCanvas').getContext('2d').clearRect(0, 0, 700, 260);
+            updateAltimeterSummary([]);
+            drawPostFlightOverlay(lastSimData ? lastSimData.points : []);
              return;
          }
          drawPostFlightOverlay(lastSimData ? lastSimData.points : []);
@@ -195,47 +196,27 @@ const UNIVERSAL_GAS_CONSTANT = 8.314462618;
      function clearAltimeterCsv() {
          postFlightSamples = [];
          document.getElementById('telemetryCsv').value = "";
-         const canvas = document.getElementById('postFlightCanvas');
-         canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+        updateAltimeterSummary([]);
+        drawPostFlightOverlay(lastSimData ? lastSimData.points : []);
      }
 
-     function drawPostFlightOverlay(predictedPoints) {
-         const canvas = document.getElementById('postFlightCanvas');
-         if (!canvas) return;
-         const ctx = canvas.getContext('2d');
-         const w = canvas.width, h = canvas.height;
-         ctx.clearRect(0, 0, w, h);
-         ctx.fillStyle = "#0f172a"; ctx.fillRect(0, 0, w, h);
-         const predicted = predictedPoints || (typeof trajectoryPoints !== "undefined" ? [] : []);
-         const all = predicted.concat(postFlightSamples);
-         const maxT = Math.max(1, ...all.map(p => p.t));
-         const maxAlt = Math.max(100, ...all.map(p => p.alt));
-         ctx.strokeStyle = "rgba(148,163,184,.18)";
-         for (let i = 0; i <= 5; i++) {
-             const y = 20 + (h - 40) * i / 5;
-             ctx.beginPath(); ctx.moveTo(45, y); ctx.lineTo(w - 15, y); ctx.stroke();
-         }
-         ctx.font = "11px monospace"; ctx.fillStyle = "#94a3b8";
-         ctx.fillText("Predicted", 12, 16); ctx.fillStyle = "#38bdf8"; ctx.fillRect(76, 9, 20, 3);
-         ctx.fillStyle = "#94a3b8"; ctx.fillText("Actual", 104, 16); ctx.fillStyle = "#4ade80"; ctx.fillRect(150, 9, 20, 3);
+     function loadExampleAltimeterCsv() {
+         document.getElementById('telemetryCsv').value =
+             "time_s,altitude_m\n0,0\n5,220\n10,760\n15,1450\n20,2200\n25,2850\n30,3300\n35,3020\n40,2450\n45,1500\n50,500\n55,0";
+         loadAltimeterCsv();
+     }
 
-         if (predicted.length > 1) {
-             ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2; ctx.beginPath();
-             predicted.forEach((p, i) => {
-                 const x = 45 + (p.t / maxT) * (w - 60);
-                 const y = h - 20 - (p.alt / maxAlt) * (h - 50);
-                 if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
-             }); ctx.stroke();
-         }
-         if (postFlightSamples.length > 1) {
-             ctx.strokeStyle = "#4ade80"; ctx.lineWidth = 2; ctx.beginPath();
-             postFlightSamples.forEach((p, i) => {
-                 const x = 45 + (p.t / maxT) * (w - 60);
-                 const y = h - 20 - (p.alt / maxAlt) * (h - 50);
-                 if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
-             }); ctx.stroke();
-         }
-         ctx.fillStyle = "#94a3b8";
+     function updateAltimeterSummary(predictedPoints) {
+         const count = document.getElementById('altimeterSampleCount');
+         const peak = document.getElementById('altimeterPeak');
+         const rms = document.getElementById('altimeterRms');
+         if (!count || !peak || !rms) return;
+         count.textContent = String(postFlightSamples.length);
+         peak.textContent = postFlightSamples.length
+             ? `${Math.max(...postFlightSamples.map(p => p.alt)).toFixed(0)} m`
+             : "--";
+
+         const predicted = predictedPoints || [];
          let rmsError = null;
          if (predicted.length > 1 && postFlightSamples.length > 1) {
              const residuals = postFlightSamples.map(actual => {
@@ -247,7 +228,142 @@ const UNIVERSAL_GAS_CONSTANT = 8.314462618;
              });
              rmsError = Math.sqrt(residuals.reduce((sum, residual) => sum + residual * residual, 0) / residuals.length);
          }
-         ctx.fillText(`${maxAlt.toFixed(0)} m max${rmsError === null ? "" : ` | RMS ${rmsError.toFixed(1)} m`}`, 12, h - 8);
+         rms.textContent = rmsError === null ? "--" : `${rmsError.toFixed(1)} m`;
+     }
+
+     function drawPostFlightOverlay(predictedPoints) {
+         const canvas = document.getElementById('postFlightCanvas');
+         if (!canvas) return;
+         const ctx = canvas.getContext('2d');
+         const w = canvas.width, h = canvas.height;
+         ctx.clearRect(0, 0, w, h);
+         ctx.fillStyle = "#0a1019";
+         ctx.fillRect(0, 0, w, h);
+         const predicted = predictedPoints || (typeof trajectoryPoints !== "undefined" ? [] : []);
+         const all = predicted.concat(postFlightSamples);
+         const maxT = Math.max(1, ...all.map(p => p.t));
+         const maxAlt = Math.max(100, ...all.map(p => p.alt));
+         const left = 52, right = 18, top = 34, bottom = 34;
+         const plotW = w - left - right;
+         const plotH = h - top - bottom;
+         const xFor = t => left + (t / maxT) * plotW;
+         const yFor = alt => h - bottom - (alt / maxAlt) * plotH;
+
+         ctx.strokeStyle = "rgba(148,163,184,.16)";
+         ctx.fillStyle = "#7f91a6";
+         ctx.font = "10px monospace";
+         ctx.textAlign = "right";
+         ctx.textBaseline = "middle";
+         for (let i = 0; i <= 5; i++) {
+             const alt = maxAlt * i / 5;
+             const y = yFor(alt);
+             ctx.beginPath();
+             ctx.moveTo(left, y);
+             ctx.lineTo(w - right, y);
+             ctx.stroke();
+             ctx.fillText(`${alt >= 1000 ? (alt / 1000).toFixed(1) + "k" : alt.toFixed(0)} m`, left - 8, y);
+         }
+         ctx.textAlign = "center";
+         ctx.textBaseline = "top";
+         for (let i = 0; i <= 5; i++) {
+             const t = maxT * i / 5;
+             const x = xFor(t);
+             ctx.beginPath();
+             ctx.moveTo(x, top);
+             ctx.lineTo(x, h - bottom);
+             ctx.stroke();
+             ctx.fillText(`${t.toFixed(t < 10 ? 1 : 0)} s`, x, h - bottom + 10);
+         }
+
+         if (predicted.length > 1) {
+            ctx.beginPath();
+             predicted.forEach((p, i) => {
+                const x = xFor(p.t);
+                const y = yFor(p.alt);
+                 if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+            });
+            ctx.lineTo(xFor(predicted[predicted.length - 1].t), yFor(0));
+            ctx.lineTo(xFor(predicted[0].t), yFor(0));
+            ctx.closePath();
+            const predictedArea = ctx.createLinearGradient(0, top, 0, h - bottom);
+            predictedArea.addColorStop(0, "rgba(56,189,248,.20)");
+            predictedArea.addColorStop(1, "rgba(56,189,248,.02)");
+            ctx.fillStyle = predictedArea;
+            ctx.fill();
+
+            ctx.strokeStyle = "#38bdf8";
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            predicted.forEach((p, i) => {
+                const x = xFor(p.t);
+                const y = yFor(p.alt);
+                if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+            });
+            ctx.stroke();
+         }
+         if (postFlightSamples.length > 1) {
+            ctx.strokeStyle = "#4ade80";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+             postFlightSamples.forEach((p, i) => {
+                const x = xFor(p.t);
+                const y = yFor(p.alt);
+                 if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+            });
+            ctx.stroke();
+            postFlightSamples.forEach(p => {
+                ctx.beginPath();
+                ctx.arc(xFor(p.t), yFor(p.alt), 3.2, 0, Math.PI * 2);
+                ctx.fillStyle = "#4ade80";
+                ctx.fill();
+                ctx.strokeStyle = "#0a1019";
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+            });
+         }
+
+         let rmsError = null;
+         if (predicted.length > 1 && postFlightSamples.length > 1) {
+             const residuals = postFlightSamples.map(actual => {
+                 let nearest = predicted[0];
+                 predicted.forEach(sample => {
+                     if (Math.abs(sample.t - actual.t) < Math.abs(nearest.t - actual.t)) nearest = sample;
+                 });
+                 return actual.alt - nearest.alt;
+             });
+             rmsError = Math.sqrt(residuals.reduce((sum, residual) => sum + residual * residual, 0) / residuals.length);
+         }
+
+         ctx.textAlign = "left";
+         ctx.textBaseline = "middle";
+         ctx.font = "700 11px sans-serif";
+         ctx.strokeStyle = "#38bdf8";
+         ctx.lineWidth = 3;
+         ctx.beginPath(); ctx.moveTo(left + 2, 17); ctx.lineTo(left + 24, 17); ctx.stroke();
+         ctx.fillStyle = "#b8c7d9";
+         ctx.fillText("Predicted", left + 30, 17);
+         ctx.strokeStyle = "#4ade80";
+         ctx.lineWidth = 2;
+         ctx.beginPath(); ctx.moveTo(left + 108, 17); ctx.lineTo(left + 130, 17); ctx.stroke();
+         ctx.fillStyle = "#b8c7d9";
+         ctx.fillText("Measured", left + 136, 17);
+
+         if (!postFlightSamples.length) {
+             ctx.textAlign = "center";
+             ctx.textBaseline = "middle";
+             ctx.fillStyle = "rgba(184,199,217,.82)";
+             ctx.font = "700 12px sans-serif";
+             ctx.fillText("Waiting for measured telemetry", left + plotW / 2, top + plotH / 2);
+         } else if (rmsError !== null) {
+             ctx.textAlign = "right";
+             ctx.fillStyle = "#07111d";
+             ctx.fillRect(w - 132, 7, 114, 20);
+             ctx.fillStyle = "#55d6a5";
+             ctx.font = "800 10px monospace";
+             ctx.fillText(`RMS ${rmsError.toFixed(1)} m`, w - 18, 17);
+         }
+
+         updateAltimeterSummary(predicted);
      }
 
      let serialPort = null;
@@ -1185,6 +1301,7 @@ const UNIVERSAL_GAS_CONSTANT = 8.314462618;
     function startRocketAnimation(points, burnTimeS, maxAltM, propKey) {
         if (animFrameId) cancelAnimationFrame(animFrameId);
         lastSimData = { points, burnTimeS, maxAltM, propKey };
+        drawPostFlightOverlay(points);
         const canvas = document.getElementById('rocketAnimCanvas');
         if (!canvas || points.length < 2) return;
         const ctx = canvas.getContext('2d');
@@ -1295,3 +1412,5 @@ const UNIVERSAL_GAS_CONSTANT = 8.314462618;
         }
         animFrameId = requestAnimationFrame(renderFrame);
     }
+
+    drawPostFlightOverlay([]);
