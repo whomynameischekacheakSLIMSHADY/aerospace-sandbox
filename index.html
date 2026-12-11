@@ -604,23 +604,41 @@
                 </div>
             </div>
             <section class="student-year-plan" id="studentYearPlan" aria-labelledby="studentYearPlanTitle">
-                <h3 id="studentYearPlanTitle">📅 Student One-Year Aerospace Learning Plan</h3>
-                <p class="section-desc">One small learning goal each month. Work with a teacher or qualified mentor; this plan is educational, not flight certification or a construction authorization.</p>
+                <h3 id="studentYearPlanTitle">📅 One-Year Crazy Aerospace Roadmap</h3>
+                <p class="section-desc">Four-quarter development plan for the 4-foot (1.22 m) Student rocket and future serious aerospace features. This is an educational plan, not a flight, construction, or motor authorization.</p>
                 <div class="year-plan-grid">
-                    <div class="year-plan-month"><strong>Month 1 — Safety &amp; goals</strong>Find a teacher or qualified rocketry mentor, agree on learning goals, and review the applicable school, club, and local safety rules.</div>
-                    <div class="year-plan-month"><strong>Month 2 — Units &amp; measurement</strong>Practice metric units, mass, length, graphs, and keeping a clear engineering notebook.</div>
-                    <div class="year-plan-month"><strong>Month 3 — Flight science</strong>Learn the basic effects of gravity, drag, and changing mass using classroom examples and the page's simulations.</div>
-                    <div class="year-plan-month"><strong>Month 4 — CAD &amp; technical drawing</strong>Create a dimensioned CAD drawing of a non-flying classroom model; label parts and explain design choices.</div>
-                    <div class="year-plan-month"><strong>Month 5 — Stability concepts</strong>Explore stability concepts in a simulation or with a non-flying model; record how assumptions affect results.</div>
-                    <div class="year-plan-month"><strong>Month 6 — Materials &amp; budgets</strong>Compare school-approved craft materials and supplier catalogs. Treat this page's costs as estimates, not quotes or structural ratings.</div>
-                    <div class="year-plan-month"><strong>Month 7 — Recovery &amp; sensors</strong>Study parachutes and flight data through diagrams, datasets, or simulations; do not use or build pyrotechnic systems.</div>
-                    <div class="year-plan-month"><strong>Month 8 — Classroom prototype</strong>Build a non-flying display model with teacher-approved materials, tools, and supervision.</div>
-                    <div class="year-plan-month"><strong>Month 9 — Data &amp; simulation</strong>Compare simulated results with a published or mentor-provided example dataset; explain uncertainty and differences.</div>
-                    <div class="year-plan-month"><strong>Month 10 — Mentor design review</strong>Present the model and notebook to a teacher or qualified mentor; revise the work based on feedback.</div>
-                    <div class="year-plan-month"><strong>Month 11 — Optional supervised launch</strong>Only if approved by the school or recognized club: observe or participate in an authorized launch of an unmodified, certified model rocket kit under its safety code and a Range Safety Officer.</div>
-                    <div class="year-plan-month"><strong>Month 12 — Report &amp; next goals</strong>Summarize what you learned, document any approved launch data, and choose a next-year goal with your mentor.</div>
+                    <div class="year-plan-month">
+                        <strong>Q1 — Modular Refactor &amp; IS Flight Readiness</strong>
+                        <ul>
+                            <li>Split index.html into style.css, physics.js, cad.js, and assembly.js using github.dev.</li>
+                            <li>Add CG/CP stability margin in calibers and a 1010 launch-rail exit velocity calculator.</li>
+                            <li>Add 1-click print-PDF Engineering Spec Sheet export for the IS portfolio.</li>
+                        </ul>
+                    </div>
+                    <div class="year-plan-month">
+                        <strong>Q2 — 2-Stage Orbital Mechanics &amp; Post-Flight Telemetry</strong>
+                        <ul>
+                            <li>Implement 2-stage MECO, Stage Sep, and SES-1 separation for a 200+ km target study.</li>
+                            <li>Upgrade the Euler solver to a 2D gravity-turn trajectory with orbital velocity and Max-Q tracking concepts.</li>
+                            <li>Add an altimeter overlay for Oak Park/Illinois launch data only after a qualified supervised flight.</li>
+                        </ul>
+                    </div>
+                    <div class="year-plan-month">
+                        <strong>Q3 — Interactive 3D WebGL CAD &amp; 6-DOF Wind Physics</strong>
+                        <ul>
+                            <li>Upgrade the 2D CAD canvas to a rotatable Three.js 3D cutaway rocket viewer.</li>
+                            <li>Add 6-DOF Illinois wind-drift and parachute landing-dispersion modeling.</li>
+                        </ul>
+                    </div>
+                    <div class="year-plan-month">
+                        <strong>Q4 — Live Hardware Web Serial &amp; Student Fleet Hub</strong>
+                        <ul>
+                            <li>Stream USB flight-computer altimeter and static-fire load-cell telemetry through Chrome Web Serial.</li>
+                            <li>Let student teams save and compare authorized, real flight profiles.</li>
+                        </ul>
+                    </div>
                 </div>
-                <p class="section-desc" style="margin:12px 0 0;">Never mix propellants, modify motors, or attempt an unsupervised launch. Follow the certified product instructions and your school's or club's safety rules.</p>
+                <p class="section-desc" style="margin:12px 0 0;">Student Safe Mode remains limited to certified G-J commercial solid motors, mentor/RSO supervision, and no cryogenics or homemade propellant mixing. Professional features remain simulation concepts until qualified engineering review and authorized hardware access exist.</p>
             </section>
 
             <div class="material-group student-pro-chemistry">
