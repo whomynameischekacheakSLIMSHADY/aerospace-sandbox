@@ -548,17 +548,24 @@
             </div>
         </div>
 
-        <div class="card">
-             <div class="card" style="border-color: var(--emerald);">
+        <div class="card" style="border-color: var(--emerald);">
             <h2>📐 Complex Rocket Blueprint &amp; Cheapest Materials BOM Generator</h2>
-            <p class="section-desc">Select a vehicle class to generate a multi-subsystem CAD schematic and automatically select the lowest-cost aerospace material per part that survives your chamber temperature (Tc), pressure (Pc), and flight loads.</p>
+            <p class="section-desc">Select a vehicle class &amp; safety mode to generate a multi-subsystem CAD schematic and automatically select the lowest-cost safe material per part.</p>
 
             <div class="form-row" style="align-items: end;">
                 <div class="input-group">
+                    <label for="engineering_mode">Engineering &amp; Safety Mode</label>
+                    <select id="engineering_mode" class="scale-select" style="border-color: var(--emerald);" onchange="onEngineeringModeChange()">
+                        <option value="STUDENT" selected>🎓 Student Safe Mode (4-Ft IS Build • Zero Cryo)</option>
+                        <option value="PRO">🏭 Professional Mode (Liquid Cryo / Industrial Alloys)</option>
+                    </select>
+                </div>
+                <div class="input-group">
                     <label for="vehicle_scale">Vehicle Class &amp; Mission Scale</label>
                     <select id="vehicle_scale" class="scale-select" onchange="onVehicleScaleChange()">
-                       <option value="IS_4FT">4-Foot IS Project Rocket (1.22 m Student Build)</option>
-                        <option value="SOUNDING" selected>Suborbital Sounding Rocket (10–35 km)</option>
+                        <option value="IS_4FT" selected>4-Foot IS Project Rocket (1.22 m Student Build)</option>
+                        <option value="SOUNDING">Suborbital Sounding Rocket (10–35 km)</option>
+                        <option value="KARMAN">Kármán Line Meso-Rocket (100+ km)</option>
                         <option value="SMALL_SAT">Small-Satellite Orbital Launcher (Electron Class)</option>
                         <option value="HEAVY_BOOSTER">Heavy Orbital Booster (Falcon 9 / Starship Class)</option>
                     </select>
@@ -573,9 +580,22 @@
                 </div>
             </div>
 
+            <div id="studentToolsDrawer" style="background: rgba(16, 185, 129, 0.09); border: 1px solid var(--emerald); border-radius: 8px; padding: 12px 15px; margin-bottom: 16px; font-size: 0.85rem;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                    <strong style="color: var(--emerald);">🏫 Free Student Tools &amp; Safe Build Guide (Oak Park / Chicago &amp; School Labs)</strong>
+                    <button type="button" class="replay-btn" style="border-color:var(--emerald); color:var(--emerald);" onclick="toggleStudentTools()">📍 Show / Hide Free Local Tool Locations</button>
+                </div>
+                <div id="studentToolsBody" style="display:none; margin-top:9px; line-height:1.5; color: var(--text-silver); border-top:1px solid rgba(74,222,128,0.25); padding-top:8px;">
+                    • <strong>High School Engineering / Robotics Lab:</strong> Free FDM 3D printers (PETG nose cones &amp; motor retainers), drill presses, digital scales, and teacher supervision.<br>
+                    • <strong>Oak Park Public Library (Idea Box) &amp; Chicago Public Library Maker Lab:</strong> Free laser cutting for 3 mm Baltic birch fins &amp; centering rings, plus 3D printing.<br>
+                    • <strong>Zero-Hazard Propulsion Rule:</strong> Never mix homemade propellants. Use factory-certified <strong>Estes / AeroTech / Cesaroni (G–J class)</strong> commercial motors under NAR / Tripoli mentor supervision.
+                </div>
+            </div>
+
             <div class="cad-grid">
                 <div>
                     <canvas id="rocketCadCanvas" class="cad-canvas" width="280" height="460"></canvas>
+                </div>
                 </div>
                 <div style="overflow-x: auto;">
                     <table class="bom-table">
@@ -775,7 +795,8 @@
     function autoOptimizeRocket() {
         const t0 = performance.now();
         const propKey = detectPropellantKey();
-        const profile = PROPELLANT_CLASSES[propKey];
+        const studentMode = isStudentSafeMode();
+        const profile = studentMode ? STUDENT_SOLID_MOTOR_PROFILE : PROPELLANT_CLASSES[propKey];
         const targetKm = Math.max(0.1, getSafeNumber('target_altitude_km', 5.0));
         const dryKg = Math.max(0.2, getSafeNumber('dry_mass_kg', 7.0));
         const bodyCm = Math.max(2.0, getSafeNumber('body_diameter_cm', 14.0));
@@ -892,9 +913,13 @@
             });
         }
 
-        const profile = PROPELLANT_CLASSES[prop_key];
+       const studentMode = isStudentSafeMode();
+        if (studentMode && diagnostics.length > 0 && diagnostics[0].flaw.startsWith("INCOMPLETE REACTION PAIR")) {
+            diagnostics.shift();
+        }
+        const profile = studentMode ? STUDENT_SOLID_MOTOR_PROFILE : PROPELLANT_CLASSES[prop_key];
         document.getElementById('resPropClass').textContent = profile.name;
-        const cleanScoreAdjusted = Math.max(0, Math.round(profile.cleanliness_score - (co2_gas * 4)));
+        const cleanScoreAdjusted = Math.max(0, Math.round(profile.cleanliness_score - (studentMode ? 0 : co2_gas * 4)));
         document.getElementById('resCleanScore').textContent = `${cleanScoreAdjusted} / 100`;
         document.getElementById('resEmissions').textContent = profile.emissions;
         document.getElementById('resCitation').textContent = profile.citation;
@@ -916,7 +941,7 @@
         }
 
         const netCharge = Math.round(protons - electrons);
-        if (Math.abs(netCharge) > 0) {
+        if (!studentMode && Math.abs(netCharge) > 0) {
             const sign = netCharge > 0 ? `+${netCharge}` : `${netCharge}`;
             diagnostics.push({
                 flaw: `IONIZATION NOTICE: Net electric charge detected (${sign}e). Standard propellants require charge-neutral molecules.`,
@@ -924,16 +949,16 @@
             });
         }
 
-        const dilution_ratio = inert_load / Math.max(total_reactive + inert_load + nitrogen_gas, 1.0);
+        const dilution_ratio = studentMode ? 0 : (inert_load / Math.max(total_reactive + inert_load + nitrogen_gas, 1.0));
         let efficiency_factor = Math.max(0.45, 1.0 - (dilution_ratio * 0.65));
-        if (dilution_ratio > 0.15) {
+        if (!studentMode && dilution_ratio > 0.15) {
             diagnostics.push({
                 flaw: `THERMAL DILUTION: High inert gas fraction (${(dilution_ratio * 100).toFixed(1)}%) quenches chamber temperature and reduces Isp.`,
                 remedy: "Reduce Water Vapor (H₂O) and Carbon Dioxide (CO₂) contaminants in the feed mixture."
             });
         }
 
-        if (prop_key !== "COLD_GAS_N2") {
+        if (!studentMode && prop_key !== "COLD_GAS_N2") {
             const required_o = (0.5 * hydrogen_atoms) + (2.0 * carbon_atoms);
             const of_balance = oxygen_atoms / Math.max(required_o, 0.1);
             if (of_balance < 0.55) {
@@ -1356,6 +1381,59 @@ function evaluateEngineeringStrengths(ctx) {
         runSimulation();
     }
 
+    const STUDENT_SOLID_MOTOR_PROFILE = {
+        name: "Commercial Composite Solid Motor (APCP • NAR/Tripoli Certified)",
+        gamma: 1.22,
+        tc: 2650.0,
+        mw_gas: 0.0245,
+        cleanliness_score: 74,
+        emissions: "Factory-Sealed Solid Grain Exhaust (H₂O, CO₂, N₂, HCl Trace) — Zero Cryo",
+        hazards: [
+            "Zero Liquid/Cryo Hazard: Factory-sealed single-use or reloadable commercial motor (never mix homemade propellants).",
+            "Ignition & Range Safety: Use an electric igniter with a removable safety interlock key and minimum 30–100 ft RSO perimeter.",
+            "Thermal Ejection Charge: Pack flameproof Nomex wadding/blanket between the ejection charge and ripstop parachute."
+        ],
+        citation: "NAR / Tripoli Certified Commercial Motor Curve (G–J Impulse)"
+    };
+
+    function isStudentSafeMode() {
+        const el = document.getElementById('engineering_mode');
+        return el ? el.value === "STUDENT" : true;
+    }
+
+    function toggleStudentTools() {
+        const body = document.getElementById('studentToolsBody');
+        if (body) body.style.display = body.style.display === 'none' ? 'block' : 'none';
+    }
+
+    function onEngineeringModeChange() {
+        const student = isStudentSafeMode();
+        const drawer = document.getElementById('studentToolsDrawer');
+        if (drawer) drawer.style.display = student ? 'block' : 'none';
+        if (student) {
+            document.getElementById('vehicle_scale').value = "IS_4FT";
+            onVehicleScaleChange();
+        } else {
+            runSimulation();
+        }
+    }
+
+    function getCommercialMotorClass(totalImpulseNs) {
+        if (totalImpulseNs <= 160) return "G-Class (80–160 N·s — Mid-Power Student)";
+        if (totalImpulseNs <= 320) return "H-Class (160–320 N·s — NAR/Tripoli L1 Mentor)";
+        if (totalImpulseNs <= 640) return "I-Class (320–640 N·s — NAR/Tripoli L1 Mentor)";
+        return "J-Class (640–1,280 N·s — NAR/Tripoli L2 Mentor)";
+    }
+
+    const STUDENT_SAFE_MATERIALS = {
+        nose: { name: "3D-Printed PETG (School Lab)", short: "PETG 3D", density: 1270, yieldMpa: 50, maxTempK: 355, costPerKg: 18, color: "#38bdf8" },
+        avionics: { name: "PETG Sled + Birch Bulkhead", short: "PETG/Birch", density: 1100, yieldMpa: 55, maxTempK: 355, costPerKg: 15, color: "#a78bfa" },
+        airframe: { name: "Kraft Phenolic Body Tube", short: "Phenolic", density: 950, yieldMpa: 65, maxTempK: 420, costPerKg: 12, color: "#2dd4bf" },
+        harness: { name: "Kevlar Cord + Birch Rings", short: "Kevlar/Birch", density: 1150, yieldMpa: 120, maxTempK: 450, costPerKg: 16, color: "#94a3b8" },
+        motorMount: { name: "Certified Commercial Motor Tube", short: "29/38mm Mount", density: 1350, yieldMpa: 140, maxTempK: 650, costPerKg: 20, color: "#fb923c" },
+        nozzle: { name: "Factory Phenolic Solid Nozzle", short: "Factory Nozzle", density: 1750, yieldMpa: 110, maxTempK: 3200, costPerKg: 15, color: "#f43f5e" },
+        fins: { name: "3mm Baltic Birch (Laser-Cut)", short: "Baltic Birch", density: 680, yieldMpa: 75, maxTempK: 430, costPerKg: 11, color: "#4ade80" }
+    };
     function pickCheapestSafeMaterial(reqTempK, reqStressMpa, preferLowDensity) {
         const safe = AEROSPACE_MATERIALS.filter(m => m.maxTempK >= reqTempK && m.yieldMpa >= reqStressMpa);
         if (safe.length === 0) return { mat: AEROSPACE_MATERIALS[5], warning: "EXTREME LOAD" };
@@ -1470,7 +1548,107 @@ function renderBuildRoadmap(parts, pcMpa, tc, bodyCm, propKey, scaleKey) {
             </div>
         `).join("");
     }
-    let assemblyPartsCache = [];
+    function updateComplexRocketDesign(tc, pcMpa, dryKg, bodyCm, propKey) {
+        const tbody = document.getElementById('bomTableBody');
+        if (!tbody) return;
+        const student = isStudentSafeMode();
+        const scaleKey = document.getElementById('vehicle_scale')?.value || "IS_4FT";
+        const isCryo = !student && propKey !== "COLD_GAS_N2";
+        const wallTempChamber = (student || propKey === "COLD_GAS_N2") ? 320 : Math.min(1580, tc * 0.36);
+        const wallTempNozzle = (student || propKey === "COLD_GAS_N2") ? 310 : Math.min(1480, tc * 0.33);
+        const hoopStressMpa = Math.max(120, pcMpa * 45);
+
+        const subsystems = student ? [
+            { name: "1. Ogive Nose Cone & Shoulder", massFrac: 0.14, reqTemp: 320, reqStress: 35, customMat: STUDENT_SAFE_MATERIALS.nose },
+            { name: "2. Altimeter & Parachute Bay", massFrac: 0.14, reqTemp: 320, reqStress: 40, customMat: STUDENT_SAFE_MATERIALS.avionics },
+            { name: "3. Upper & Lower Airframe Tubes", massFrac: 0.32, reqTemp: 330, reqStress: 45, customMat: STUDENT_SAFE_MATERIALS.airframe },
+            { name: "4. Kevlar Harness & Centering Rings", massFrac: 0.10, reqTemp: 350, reqStress: 55, customMat: STUDENT_SAFE_MATERIALS.harness },
+            { name: "5. Certified Commercial Motor Mount", massFrac: 0.12, reqTemp: 520, reqStress: 80, customMat: STUDENT_SAFE_MATERIALS.motorMount },
+            { name: "6. Pre-Certified Solid Motor Nozzle", massFrac: 0.06, reqTemp: 3000, reqStress: 80, customMat: STUDENT_SAFE_MATERIALS.nozzle },
+            { name: "7. Through-the-Wall Swept Fins", massFrac: 0.12, reqTemp: 340, reqStress: 55, customMat: STUDENT_SAFE_MATERIALS.fins }
+        ] : [
+            { name: "1. Ogive Nose Cone & Fairing", massFrac: 0.12, reqTemp: 440, reqStress: 200, lowDens: true },
+            { name: "2. Avionics & Telemetry Bay", massFrac: 0.08, reqTemp: 380, reqStress: 180, lowDens: true },
+            { name: isCryo ? "3. Cryogenic Propellant Tanks" : "3. High-Pressure Gas Vessel", massFrac: 0.36, reqTemp: 400, reqStress: hoopStressMpa, lowDens: false },
+            { name: "4. Interstage & Thrust Frame", massFrac: 0.18, reqTemp: 550, reqStress: 480, lowDens: false },
+            { name: "5. Regen-Cooled Chamber", massFrac: 0.12, reqTemp: wallTempChamber, reqStress: hoopStressMpa * 1.15, lowDens: false },
+            { name: "6. De Laval Bell Nozzle", massFrac: 0.08, reqTemp: wallTempNozzle, reqStress: 300, lowDens: false },
+            { name: VEHICLE_SCALES[scaleKey]?.hasLegs ? "7. Grid Fins & Landing Legs" : "7. Aerodynamic Stabilizer Fins", massFrac: 0.06, reqTemp: 620, reqStress: 350, lowDens: true }
+        ];
+
+        tbody.innerHTML = "";
+        let totalCost = 0;
+        const resolvedParts = [];
+
+        subsystems.forEach(sub => {
+            const partMass = +(dryKg * sub.massFrac).toFixed(2);
+            const pick = sub.customMat ? { mat: sub.customMat, warning: null } : pickCheapestSafeMaterial(sub.reqTemp, sub.reqStress, sub.lowDens);
+            const partCost = partMass * pick.mat.costPerKg;
+            totalCost += partCost;
+            resolvedParts.push({ ...sub, partMass, mat: pick.mat, partCost });
+
+            const tempMargin = Math.round(pick.mat.maxTempK - sub.reqTemp);
+            const marginText = student ? "Student Safe ✓" : (pick.warning || `+${tempMargin} K / ${pick.mat.yieldMpa} MPa`);
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td><strong>${sub.name}</strong></td>
+                <td><span style="color:${pick.mat.color}; font-weight:700;">● ${pick.mat.name}</span> ($${pick.mat.costPerKg}/kg)</td>
+                <td style="font-family:monospace; color:${pick.warning ? 'var(--crimson)' : 'var(--emerald)'};">${marginText}</td>
+                <td style="text-align:right; font-family:monospace;">${partMass.toLocaleString()} kg</td>
+                <td style="text-align:right; font-family:monospace;">$${partCost.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+
+        const totalRow = document.createElement('tr');
+        totalRow.className = "bom-total";
+        totalRow.innerHTML = `
+            <td colspan="3">TOTAL VEHICLE HARDWARE (${student ? "Student Safe Makerspace Build" : "Cheapest Safe Industrial Build"})</td>
+            <td style="text-align:right; font-family:monospace;">${dryKg.toLocaleString()} kg</td>
+            <td style="text-align:right; font-family:monospace;">$${totalCost.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</td>
+        `;
+        tbody.appendChild(totalRow);
+
+        document.getElementById('bomDryMassBadge').textContent = `${dryKg.toLocaleString()} kg (${bodyCm} cm Ø)`;
+        document.getElementById('bomTotalCostBadge').textContent = `$${totalCost.toLocaleString(undefined, { maximumFractionDigits: 0 })} USD`;
+        drawRocketCadBlueprint(resolvedParts, bodyCm, scaleKey);
+        renderBuildRoadmap(resolvedParts, pcMpa, tc, bodyCm, propKey, scaleKey);
+        initAssemblyBay(resolvedParts, propKey, scaleKey);
+    }
+
+    function renderBuildRoadmap(parts, pcMpa, tc, bodyCm, propKey, scaleKey) {
+        const container = document.getElementById('buildRoadmapList');
+        if (!container) return;
+        const student = isStudentSafeMode();
+        const throatMm = getSafeNumber('throat_diameter_mm', 8.5);
+        const wetKg = getSafeNumber('liftoff_mass_kg', 2.6);
+        const dryKg = getSafeNumber('dry_mass_kg', 1.8);
+        const propKg = Math.max(0, wetKg - dryKg);
+        const p0 = parts[0], p1 = parts[1], p2 = parts[2], p3 = parts[3];
+        const p4 = parts[4], p5 = parts[5], p6 = parts[6];
+
+        if (student) {
+            const estImpulseNs = Math.max(90, Math.min(1250, propKg * 195));
+            const motorClass = getCommercialMotorClass(estImpulseNs);
+            const steps = [
+                { title: "Phase 1 — Free School / Library 3D Printing & Laser Cutting", detail: `3D-print the <strong>${p0.mat.name}</strong> nose cone (${p0.partMass} kg) and <strong>${p1.mat.name}</strong> avionics sled at your high school robotics lab, and laser-cut <strong>${p6.mat.name}</strong> swept fins + centering rings at Oak Park Public Library or CPL Maker Lab.` },
+                { title: "Phase 2 — Airframe Slotting & Commercial Motor Mount Bonding (Zero Cryo)", detail: `Slot the <strong>${p2.mat.name}</strong> lower airframe (${bodyCm} cm Ø) and bond the <strong>${p4.mat.name}</strong> (${p4.partMass} kg) with 2-part structural epoxy and plywood centering rings.` },
+                { title: "Phase 3 — Through-the-Wall Fin Alignment & Epoxy Fillets", detail: `Seat the <strong>${p6.mat.name}</strong> fins (${p6.partMass} kg) through the airframe slots directly onto the motor tube using an alignment jig (±0.5°), then apply smooth structural epoxy fillets.` },
+                { title: "Phase 4 — Kevlar Shock Cord, Nomex Shield & Parachute Rigging", detail: `Anchor the <strong>${p3.mat.name}</strong> recovery harness to the forward centering ring, pack a ripstop nylon parachute inside a flameproof Nomex blanket, and mount a barometric recording altimeter in the upper bay.` },
+                { title: "Phase 5 — CG / CP Stability Check & Certified Commercial Motor Selection", detail: `Verify Center of Gravity (CG) sits <strong>1.5–2.0 body calibers forward of Center of Pressure (CP)</strong> with motor installed. Select a factory-certified <strong>${motorClass}</strong> motor—never mix raw chemicals.` },
+                { title: "Phase 6 — Mentor Inspection & Sanctioned Club Launch", detail: `Have your school IS advisor and NAR/Tripoli mentor inspect rail buttons, shear pins, and ignition continuity before flying under a Range Safety Officer (RSO) at an Illinois club launch.` }
+            ];
+            container.innerHTML = steps.map(s => `<div class="build-step"><strong>${s.title}:</strong> ${s.detail}</div>`).join("");
+            return;
+        }
+
+        const hydroTestMpa = (pcMpa * 1.5).toFixed(2);
+        const isCryo = propKey !== "COLD_GAS_N2";
+        const steps = [
+            { title: "Phase 1 — Airframe & Nose Cone Fabrication", detail: `CNC-turn or lay up the <strong>${p0.mat.name}</strong> ogive nose cone (${p0.partMass} kg) and <strong>${p1.mat.name}</strong> avionics bay (${p1.partMass} kg) to a <strong>${bodyCm} cm</strong> outer diameter. Machine flush bulkhead O-ring grooves for telemetry and recovery deployment.` },
+            { title: isCryo ? "Phase 2 — Cryogenic Tank Welding & ASME Hydro-Proof" : "Phase 2 — High-Pressure Gas Vessel Proof Test", detail: `Fabricate the <strong>${p2.mat.name}</strong> propellant tankage (${p2.partMass} kg) rated for <strong>${propKg.toFixed(1)} kg</strong> of propellant. Hydrostatically proof-test with water to <strong>${hydroTestMpa} MPa (1.5× MEOP)</strong> to verify zero permanent deformation before propellant loading.` },
+            { title: "Phase 3 — Thrust Structure & Fin/Landing Integration", detail: `Assemble the <strong>${p3.mat.name}</strong> thrust frame (${p3.partMass} kg) and mount the <strong>${p6.mat.name}</strong> ${VEHICLE_SCALES[scaleKey]?.hasLegs ? "grid fins and deployable landing legs" : "aerodynamic stabilizer fins"} (${p6.partMass} kg) within ±0.25° alignment tolerance.` },
+            { title: "Phase 4 — Combustion Chamber & De Laval Nozzle Machining", detail: `Precision-machine the <strong>${p4.mat.name}</strong> combustion chamber (${p4.partMass} kg) and <strong>${p5.mat.name}</strong> bell nozzle (${p5.partMass} kg) to a <strong>${throatMm.toFixed(1)} mm</strong> throat diameter${isCryo ? ` with regenerative cooling channels to hold wall temperatures safely below ${p4.mat.maxTempK} K` : ""}.` },
     let assemblyPropCache = "HYDROLOX";
     let assemblyScaleCache = "SOUNDING";
     let currentAssemblyStep = 7;
@@ -1832,7 +2010,13 @@ function renderBuildRoadmap(parts, pcMpa, tc, bodyCm, propKey, scaleKey) {
         }
     }
 
-    window.addEventListener('DOMContentLoaded', runSimulation);
+     window.addEventListener('DOMContentLoaded', () => {
+        if (isStudentSafeMode()) {
+            onVehicleScaleChange();
+        } else {
+            runSimulation();
+        }
+    });
 </script>
 </body>
 </html>
