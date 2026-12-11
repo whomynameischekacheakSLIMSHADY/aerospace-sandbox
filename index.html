@@ -453,6 +453,13 @@
             font-size: 0.8rem;
             margin: 4px 6px 4px 0;
         }
+        .bom-source {
+            display: inline-block;
+            margin-top: 4px;
+            color: var(--cyan);
+            font-size: 0.76rem;
+            text-decoration: underline;
+        }
     </style>
    
 </head>
@@ -629,7 +636,7 @@
                     <div id="bomTotalCostBadge" style="background: var(--panel-slate); border: 1px solid var(--emerald); padding: 9px 12px; border-radius: 6px; font-family: monospace; color: var(--emerald); font-weight: bold;">-</div>
                 </div>
             </div>
-            <p class="section-desc">Material costs are illustrative estimates based on assumed cost per kilogram. They exclude the motor, electronics, recovery system, hardware, labor, tools, launch fees, and shipping; they are not a purchase quote or complete build budget.</p>
+            <p class="section-desc">Supplier links are official catalog references, not verified product recommendations; check availability, specifications, safety, and current store reviews before buying. Material costs are illustrative estimates based on assumed cost per kilogram, not prices verified from these suppliers. They exclude the motor, electronics, recovery system, hardware, labor, tools, launch fees, and shipping; they are not a purchase quote or complete build budget.</p>
 
             <div id="studentToolsDrawer" style="background: rgba(16, 185, 129, 0.09); border: 1px solid var(--emerald); border-radius: 8px; padding: 12px 15px; margin-bottom: 16px; font-size: 0.85rem;">
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
@@ -1434,12 +1441,12 @@ function evaluateEngineeringStrengths(ctx) {
     }
 
     const AEROSPACE_MATERIALS = [
-        { name: "Aluminum-Lithium 2195", short: "Al-Li 2195", density: 2710, yieldMpa: 520, maxTempK: 450, costPerKg: 14, color: "#38bdf8" },
-        { name: "Stainless Steel 304L", short: "304L Steel", density: 8000, yieldMpa: 215, maxTempK: 1150, costPerKg: 6, color: "#94a3b8" },
-        { name: "Carbon Fiber Composite", short: "Carbon CFRP", density: 1600, yieldMpa: 900, maxTempK: 480, costPerKg: 48, color: "#a78bfa" },
-        { name: "Titanium Ti-6Al-4V", short: "Ti-6Al-4V", density: 4430, yieldMpa: 880, maxTempK: 820, costPerKg: 42, color: "#2dd4bf" },
-        { name: "Copper-Chrome-Zirconium", short: "CuCrZr Alloy", density: 8900, yieldMpa: 310, maxTempK: 1350, costPerKg: 28, color: "#fb923c" },
-        { name: "Inconel 718 Superalloy", short: "Inconel 718", density: 8190, yieldMpa: 1035, maxTempK: 1650, costPerKg: 58, color: "#f43f5e" }
+        { name: "Aluminum-Lithium 2195", short: "Al-Li 2195", density: 2710, yieldMpa: 520, maxTempK: 450, costPerKg: 14, color: "#38bdf8", sourceLabel: "Kaiser Aluminum", sourceUrl: "https://www.kaiseraluminum.com/" },
+        { name: "Stainless Steel 304L", short: "304L Steel", density: 8000, yieldMpa: 215, maxTempK: 1150, costPerKg: 6, color: "#94a3b8", sourceLabel: "McMaster-Carr", sourceUrl: "https://www.mcmaster.com/stainless-steel/" },
+        { name: "Carbon Fiber Composite", short: "Carbon CFRP", density: 1600, yieldMpa: 900, maxTempK: 480, costPerKg: 48, color: "#a78bfa", sourceLabel: "Rock West Composites", sourceUrl: "https://www.rockwestcomposites.com/" },
+        { name: "Titanium Ti-6Al-4V", short: "Ti-6Al-4V", density: 4430, yieldMpa: 880, maxTempK: 820, costPerKg: 42, color: "#2dd4bf", sourceLabel: "Online Metals", sourceUrl: "https://www.onlinemetals.com/" },
+        { name: "Copper-Chrome-Zirconium", short: "CuCrZr Alloy", density: 8900, yieldMpa: 310, maxTempK: 1350, costPerKg: 28, color: "#fb923c", sourceLabel: "McMaster-Carr", sourceUrl: "https://www.mcmaster.com/copper/" },
+        { name: "Inconel 718 Superalloy", short: "Inconel 718", density: 8190, yieldMpa: 1035, maxTempK: 1650, costPerKg: 58, color: "#f43f5e", sourceLabel: "McMaster-Carr", sourceUrl: "https://www.mcmaster.com/" }
     ];
 
     const VEHICLE_SCALES = {
@@ -1550,13 +1557,13 @@ function evaluateEngineeringStrengths(ctx) {
     }
 
     const STUDENT_SAFE_MATERIALS = {
-        nose: { name: "3D-Printed PETG (School Lab)", short: "PETG 3D", density: 1270, yieldMpa: 50, maxTempK: 355, costPerKg: 18, color: "#38bdf8" },
-        avionics: { name: "PETG Sled + Birch Bulkhead", short: "PETG/Birch", density: 1100, yieldMpa: 55, maxTempK: 355, costPerKg: 15, color: "#a78bfa" },
-        airframe: { name: "Kraft Phenolic Body Tube", short: "Phenolic", density: 950, yieldMpa: 65, maxTempK: 420, costPerKg: 12, color: "#2dd4bf" },
-        harness: { name: "Kevlar Cord + Birch Rings", short: "Kevlar/Birch", density: 1150, yieldMpa: 120, maxTempK: 450, costPerKg: 16, color: "#94a3b8" },
-        motorMount: { name: "Certified Commercial Motor Tube", short: "29/38mm Mount", density: 1350, yieldMpa: 140, maxTempK: 650, costPerKg: 20, color: "#fb923c" },
-        nozzle: { name: "Factory Phenolic Solid Nozzle", short: "Factory Nozzle", density: 1750, yieldMpa: 110, maxTempK: 3200, costPerKg: 15, color: "#f43f5e" },
-        fins: { name: "3mm Baltic Birch (Laser-Cut)", short: "Baltic Birch", density: 680, yieldMpa: 75, maxTempK: 430, costPerKg: 11, color: "#4ade80" }
+        nose: { name: "3D-Printed PETG (School Lab)", short: "PETG 3D", density: 1270, yieldMpa: 50, maxTempK: 355, costPerKg: 18, color: "#38bdf8", sourceLabel: "MatterHackers", sourceUrl: "https://www.matterhackers.com/store/c/3d-printer-filament" },
+        avionics: { name: "PETG Sled + Birch Bulkhead", short: "PETG/Birch", density: 1100, yieldMpa: 55, maxTempK: 355, costPerKg: 15, color: "#a78bfa", sourceLabel: "MatterHackers / McMaster-Carr", sourceUrl: "https://www.matterhackers.com/" },
+        airframe: { name: "Kraft Phenolic Body Tube", short: "Phenolic", density: 950, yieldMpa: 65, maxTempK: 420, costPerKg: 12, color: "#2dd4bf", sourceLabel: "Apogee Components", sourceUrl: "https://www.apogeerockets.com/" },
+        harness: { name: "Kevlar Cord + Birch Rings", short: "Kevlar/Birch", density: 1150, yieldMpa: 120, maxTempK: 450, costPerKg: 16, color: "#94a3b8", sourceLabel: "Apogee Components", sourceUrl: "https://www.apogeerockets.com/" },
+        motorMount: { name: "Certified Commercial Motor Tube", short: "29/38mm Mount", density: 1350, yieldMpa: 140, maxTempK: 650, costPerKg: 20, color: "#fb923c", sourceLabel: "Apogee Components", sourceUrl: "https://www.apogeerockets.com/" },
+        nozzle: { name: "Factory Phenolic Solid Nozzle", short: "Factory Nozzle", density: 1750, yieldMpa: 110, maxTempK: 3200, costPerKg: 15, color: "#f43f5e", sourceLabel: "Estes Rockets (certified motors)", sourceUrl: "https://estesrockets.com/" },
+        fins: { name: "3mm Baltic Birch (Laser-Cut)", short: "Baltic Birch", density: 680, yieldMpa: 75, maxTempK: 430, costPerKg: 11, color: "#4ade80", sourceLabel: "McMaster-Carr (plywood)", sourceUrl: "https://www.mcmaster.com/plywood/" }
     };
     function pickCheapestSafeMaterial(reqTempK, reqStressMpa, preferLowDensity) {
         const safe = AEROSPACE_MATERIALS.filter(m => m.maxTempK >= reqTempK && m.yieldMpa >= reqStressMpa);
@@ -1613,7 +1620,7 @@ function evaluateEngineeringStrengths(ctx) {
             const tr = document.createElement('tr');
             tr.innerHTML = `
                 <td><strong>${sub.name}</strong></td>
-                <td><span style="color:${pick.mat.color}; font-weight:700;">● ${pick.mat.name}</span> ($${pick.mat.costPerKg}/kg)</td>
+                <td><span style="color:${pick.mat.color}; font-weight:700;">● ${pick.mat.name}</span> ($${pick.mat.costPerKg}/kg)<br><a class="bom-source" href="${pick.mat.sourceUrl}" target="_blank" rel="noopener noreferrer">Supplier catalog: ${pick.mat.sourceLabel}</a></td>
                 <td style="font-family:monospace; color:${pick.warning ? 'var(--crimson)' : 'var(--emerald)'};">${marginText}</td>
                 <td style="text-align:right; font-family:monospace;">${partMass.toLocaleString()} kg</td>
                 <td style="text-align:right; font-family:monospace;">$${partCost.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</td>
