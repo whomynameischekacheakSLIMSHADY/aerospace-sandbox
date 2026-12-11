@@ -352,7 +352,7 @@ const UNIVERSAL_GAS_CONSTANT = 8.314462618;
              dryKg: getSafeNumber('dry_mass_kg', 7),
              targetKm: getSafeNumber('target_altitude_km', 5),
              predicted: lastSimData ? lastSimData.points.map(p => ({ t: p.t, alt: p.alt })) : [],
-             actual: postFlightSamples.slice()
+             actual: serialSamples.length ? serialSamples.map(p => ({ t: p.t, alt: p.alt })) : postFlightSamples.slice()
          };
          profiles.push(profile);
          if (profiles.length > 20) profiles.shift();
@@ -362,8 +362,57 @@ const UNIVERSAL_GAS_CONSTANT = 8.314462618;
 
      function refreshFleetProfiles() {
          let count = 0;
-         try { count = JSON.parse(localStorage.getItem('aeroFleetProfiles') || '[]').length; } catch (_) {}
+         let profiles = [];
+         try { profiles = JSON.parse(localStorage.getItem('aeroFleetProfiles') || '[]'); } catch (_) {}
+         count = profiles.length;
          document.getElementById('fleetProfiles').textContent = `Saved profiles: ${count} (device-local only)`;
+         renderFleetComparison(profiles);
+     }
+
+     function profileRms(profile) {
+         if (!profile.predicted?.length || !profile.actual?.length) return null;
+         const residuals = profile.actual.map(actual => {
+             let nearest = profile.predicted[0];
+             profile.predicted.forEach(sample => {
+                 if (Math.abs(sample.t - actual.t) < Math.abs(nearest.t - actual.t)) nearest = sample;
+             });
+             return actual.alt - nearest.alt;
+         });
+         return residuals.length
+             ? Math.sqrt(residuals.reduce((sum, residual) => sum + residual * residual, 0) / residuals.length)
+             : null;
+     }
+
+     function profilePeak(profile) {
+         if (!profile.actual?.length) return null;
+         return Math.max(...profile.actual.map(sample => sample.alt));
+     }
+
+     function renderFleetComparison(profiles) {
+         const target = document.getElementById('fleetComparison');
+         if (!target) return;
+         if (!profiles.length) {
+             target.textContent = "No saved flights compared yet.";
+             return;
+         }
+         const recent = profiles.slice(-5).reverse();
+         target.innerHTML = recent.map((profile, index) => {
+             const peak = profilePeak(profile);
+             const rms = profileRms(profile);
+             const date = profile.savedAt ? new Date(profile.savedAt).toLocaleString() : `Profile ${profiles.length - index}`;
+             return `<div style="margin:4px 0;">` +
+                 `<strong>${index + 1}. ${date}</strong> — ` +
+                 `${profile.bodyCm ? profile.bodyCm + " cm Ø" : "dimension unavailable"}; ` +
+                 `${peak === null ? "no actual altitude" : "actual peak " + peak.toFixed(1) + " m"}; ` +
+                 `${rms === null ? "RMS unavailable" : "altitude RMS " + rms.toFixed(1) + " m"}` +
+                 `</div>`;
+         }).join("");
+     }
+
+     function clearLiveSerialSamples() {
+         serialSamples = [];
+         drawSerialCanvas();
+         document.getElementById('serialStatus').textContent = serialPort ? "Connected — live samples cleared" : "Live samples cleared";
      }
 
      function exportFleetProfiles() {

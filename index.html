@@ -146,8 +146,10 @@
                      <button type="button" class="replay-btn" onclick="exportFleetProfiles()">Export JSON</button>
                      <button type="button" class="replay-btn" onclick="document.getElementById('fleetImportFile').click()">Import JSON</button>
                      <input type="file" id="fleetImportFile" accept=".json,application/json" style="display:none" onchange="importFleetProfiles(event)">
+                     <button type="button" class="replay-btn" onclick="clearLiveSerialSamples()">Clear Live Samples</button>
                      <canvas id="serialCanvas" width="700" height="260"></canvas>
                      <div class="feature-note" id="fleetProfiles">Saved profiles: 0</div>
+                     <div id="fleetComparison" class="feature-note" style="margin-top:8px;">No saved flights compared yet.</div>
                  </section>
              </div>
          </div>
@@ -212,8 +214,8 @@
                     <div class="year-plan-month">
                         <strong>Q4 — Live Hardware Web Serial &amp; Student Fleet Hub</strong>
                         <ul>
-                            <li>Stream USB flight-computer altimeter and static-fire load-cell telemetry through Chrome Web Serial.</li>
-                            <li>Let student teams save and compare authorized, real flight profiles.</li>
+                            <li>Implemented: Chrome Web Serial JSON/CSV altimeter ingestion with explicit connection states and sample limits.</li>
+                            <li>Implemented: device-local fleet profile save, JSON import/export, and recent predicted-versus-actual comparisons.</li>
                         </ul>
                     </div>
                 </div>
