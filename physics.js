@@ -202,7 +202,7 @@ const UNIVERSAL_GAS_CONSTANT = 8.314462618;
 
      function loadExampleAltimeterCsv() {
          document.getElementById('telemetryCsv').value =
-             "time_s,altitude_m\n0,0\n5,220\n10,760\n15,1450\n20,2200\n25,2850\n30,3300\n35,3020\n40,2450\n45,1500\n50,500\n55,0";
+            "0,0\n5,220\n10,760\n15,1450\n20,2200\n25,2850\n30,3300\n35,3020\n40,2450\n45,1500\n50,500\n55,0";
          loadAltimeterCsv();
      }
 
@@ -346,21 +346,21 @@ const UNIVERSAL_GAS_CONSTANT = 8.314462618;
          ctx.lineWidth = 2;
          ctx.beginPath(); ctx.moveTo(left + 108, 17); ctx.lineTo(left + 130, 17); ctx.stroke();
          ctx.fillStyle = "#b8c7d9";
-         ctx.fillText("Measured", left + 136, 17);
+         ctx.fillText("Real flight", left + 136, 17);
 
          if (!postFlightSamples.length) {
              ctx.textAlign = "center";
              ctx.textBaseline = "middle";
              ctx.fillStyle = "rgba(184,199,217,.82)";
              ctx.font = "700 12px sans-serif";
-             ctx.fillText("Waiting for measured telemetry", left + plotW / 2, top + plotH / 2);
+             ctx.fillText("Add flight readings, then click Compare", left + plotW / 2, top + plotH / 2);
          } else if (rmsError !== null) {
              ctx.textAlign = "right";
              ctx.fillStyle = "#07111d";
              ctx.fillRect(w - 132, 7, 114, 20);
              ctx.fillStyle = "#55d6a5";
              ctx.font = "800 10px monospace";
-             ctx.fillText(`RMS ${rmsError.toFixed(1)} m`, w - 18, 17);
+             ctx.fillText(`Difference ${rmsError.toFixed(1)} m`, w - 18, 17);
          }
 
          updateAltimeterSummary(predicted);

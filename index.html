@@ -112,39 +112,39 @@
                      <div class="altimeter-heading">
                          <div class="altimeter-icon" aria-hidden="true">ALT</div>
                          <div>
-                             <h3>Post-Flight Altimeter Overlay</h3>
-                             <p>Compare measured flight data with the predicted trajectory.</p>
+                             <h3>Compare Real Flight with the Prediction</h3>
+                             <p>Add how long it flew and how high it went.</p>
                          </div>
                      </div>
                      <div class="altimeter-steps" aria-label="Altimeter setup steps">
-                         <span><b>1</b> Add CSV</span>
-                         <span><b>2</b> Overlay</span>
-                         <span><b>3</b> Compare</span>
+                         <span><b>1</b> Write the time in seconds</span>
+                         <span><b>2</b> Write how high in metres</span>
+                         <span><b>3</b> Click Compare</span>
                      </div>
                      <div class="input-group">
                          <label for="telemetryCsv">
-                             Flight samples
-                             <span class="format-chip">time_s, altitude_m</span>
+                             Flight notes
+                             <span class="format-chip">time, height</span>
                          </label>
                          <textarea id="telemetryCsv" name="telemetryCsv" aria-label="Post-flight altimeter CSV data" placeholder="0,0&#10;5,320&#10;10,1180" autocomplete="off" rows="5"></textarea>
-                         <div class="csv-help">Enter one sample per line. A header row such as <code>time_s,altitude_m</code> is optional.</div>
+                         <div class="csv-help">Write one reading per line: <strong>seconds, metres</strong>. Example: <code>10,1180</code> means 10 seconds after launch and 1,180 metres high.</div>
                      </div>
                      <div class="altimeter-actions">
-                         <button type="button" class="replay-btn altimeter-primary" onclick="loadAltimeterCsv()">Overlay telemetry</button>
-                         <button type="button" class="replay-btn" onclick="loadExampleAltimeterCsv()">Use example</button>
+                         <button type="button" class="replay-btn altimeter-primary" onclick="loadAltimeterCsv()">Compare flight</button>
+                         <button type="button" class="replay-btn" onclick="loadExampleAltimeterCsv()">Fill with example</button>
                          <button type="button" class="replay-btn" onclick="clearAltimeterCsv()">Clear</button>
                      </div>
                      <div class="altimeter-summary" aria-live="polite">
                          <div class="altimeter-stat">
-                             <span>Measured samples</span>
+                             <span>Readings added</span>
                              <strong id="altimeterSampleCount">0</strong>
                          </div>
                          <div class="altimeter-stat">
-                             <span>Measured peak</span>
+                             <span>Highest point</span>
                              <strong id="altimeterPeak">--</strong>
                          </div>
                          <div class="altimeter-stat">
-                             <span>RMS difference</span>
+                             <span>Height difference</span>
                              <strong id="altimeterRms">--</strong>
                          </div>
                      </div>
