@@ -153,10 +153,32 @@
                      </div>
                  </section>
 
-                 <section class="advanced-panel">
-                     <h3>3D CAD Cutaway</h3>
-                     <canvas id="threeCadCanvas" width="700" height="280" style="height:280px;"></canvas>
-                     <div class="feature-note" id="threeCadStatus">Loading interactive CAD fallback...</div>
+                 <section class="advanced-panel cad-panel">
+                     <div class="cad-heading">
+                         <div>
+                             <h3>Rocket View &amp; Cutaway</h3>
+                             <p>Explore the outside of the rocket or open it to see its main parts.</p>
+                         </div>
+                         <span class="cad-live-badge">INTERACTIVE VIEW</span>
+                     </div>
+                     <div class="cad-toolbar" aria-label="Rocket view controls">
+                         <button type="button" class="replay-btn" onclick="rotateCad(-0.35)">↺ Turn left</button>
+                         <button type="button" class="replay-btn" onclick="rotateCad(0.35)">Turn right ↻</button>
+                         <button type="button" class="replay-btn" id="cadCutawayButton" onclick="toggleCadCutaway()">Open cutaway</button>
+                         <button type="button" class="replay-btn" id="cadSpinButton" onclick="toggleCadSpin()">Spin view</button>
+                     </div>
+                     <div class="cad-stage">
+                         <canvas id="threeCadCanvas" width="700" height="280" aria-label="Interactive rocket view"></canvas>
+                         <div class="cad-view-label" id="cadViewLabel">Outside view</div>
+                     </div>
+                     <div class="cad-part-grid">
+                         <div><span class="cad-dot cyan"></span><strong>Nose</strong><small>Guides airflow</small></div>
+                         <div><span class="cad-dot violet"></span><strong>Flight bay</strong><small>Avionics &amp; controls</small></div>
+                         <div><span class="cad-dot teal"></span><strong>Body</strong><small>Main structure</small></div>
+                         <div><span class="cad-dot orange"></span><strong>Motor</strong><small>Provides thrust</small></div>
+                         <div><span class="cad-dot green"></span><strong>Fins</strong><small>Keep it stable</small></div>
+                     </div>
+                     <div class="feature-note" id="threeCadStatus">Drag the rocket left or right to rotate it.</div>
                  </section>
 
                  <section class="advanced-panel">

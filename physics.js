@@ -578,6 +578,10 @@ const UNIVERSAL_GAS_CONSTANT = 8.314462618;
      let cadAngle = 0.5;
      let cadDragging = false;
      let cadLastX = 0;
+     let cadCutaway = false;
+     let cadSpinning = false;
+     let cadSpinFrame = null;
+     let cadFallbackDraw = null;
 
      function gaussianRandom() {
          let u = 0, v = 0;
@@ -684,6 +688,7 @@ const UNIVERSAL_GAS_CONSTANT = 8.314462618;
              if (!cadDragging) return;
              cadAngle += (event.clientX - cadLastX) * 0.012;
              cadLastX = event.clientX;
+             redrawCadFallback();
          });
          canvas.addEventListener('pointerup', () => { cadDragging = false; });
          if (typeof THREE !== "undefined") {
@@ -737,50 +742,158 @@ const UNIVERSAL_GAS_CONSTANT = 8.314462618;
      }
 
      function initCadFallback(canvas, status) {
-         status.textContent = "Interactive 2.5D CAD cutaway. Drag to rotate.";
+         status.textContent = "Drag left or right to turn the rocket.";
          const ctx = canvas.getContext('2d');
          const draw = () => {
              const w = canvas.width, h = canvas.height;
              ctx.clearRect(0, 0, w, h);
-             ctx.fillStyle = "#0f172a"; ctx.fillRect(0, 0, w, h);
+             const sky = ctx.createLinearGradient(0, 0, 0, h);
+             sky.addColorStop(0, "#111827");
+             sky.addColorStop(1, "#080d16");
+             ctx.fillStyle = sky;
+             ctx.fillRect(0, 0, w, h);
              const cx = w / 2;
-             const depth = 18 * Math.cos(cadAngle);
-             const bodyGradient = ctx.createLinearGradient(cx - 56, 0, cx + 56, 0);
-             bodyGradient.addColorStop(0, "#475569");
-             bodyGradient.addColorStop(0.5, "#cbd5e1");
-             bodyGradient.addColorStop(1, "#475569");
+             const perspective = Math.cos(cadAngle);
+             const bodyW = 72 + 12 * Math.abs(perspective);
+             const top = 28, bodyTop = 88, bodyBottom = 220;
+             const depth = 28 * perspective;
+
              ctx.strokeStyle = "rgba(56,189,248,.18)";
              ctx.lineWidth = 1;
              for (let gy = 40; gy < h; gy += 30) {
                  ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
              }
+             for (let gx = 20; gx < w; gx += 70) {
+                 ctx.beginPath(); ctx.moveTo(gx, 18); ctx.lineTo(gx, h - 18); ctx.stroke();
+             }
              ctx.setLineDash([5, 5]);
              ctx.beginPath(); ctx.moveTo(cx, 18); ctx.lineTo(cx, h - 18); ctx.stroke();
              ctx.setLineDash([]);
-             ctx.fillStyle = bodyGradient; ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2;
+
+             ctx.fillStyle = "rgba(56,189,248,.10)";
              ctx.beginPath();
-             ctx.moveTo(cx - 38 - depth, 58); ctx.lineTo(cx + 38 + depth, 58);
-             ctx.lineTo(cx + 38 + depth, 210); ctx.lineTo(cx - 38 - depth, 210);
+             ctx.ellipse(cx, h - 24, 92 + 18 * Math.abs(perspective), 12, 0, 0, Math.PI * 2);
+             ctx.fill();
+
+             const bodyGradient = ctx.createLinearGradient(cx - bodyW, 0, cx + bodyW, 0);
+             bodyGradient.addColorStop(0, "#526176");
+             bodyGradient.addColorStop(0.32, "#aebbd0");
+             bodyGradient.addColorStop(0.58, "#eef4fb");
+             bodyGradient.addColorStop(0.82, "#7b899e");
+             bodyGradient.addColorStop(1, "#3e4a5b");
+
+             ctx.save();
+             ctx.translate(depth * 0.18, 0);
+             ctx.fillStyle = bodyGradient;
+             ctx.strokeStyle = "#62baf5";
+             ctx.lineWidth = 2;
+             ctx.beginPath();
+             ctx.moveTo(cx - bodyW * 0.48, bodyTop);
+             ctx.quadraticCurveTo(cx - bodyW * 0.43, top + 20, cx, top);
+             ctx.quadraticCurveTo(cx + bodyW * 0.43, top + 20, cx + bodyW * 0.48, bodyTop);
+             ctx.lineTo(cx + bodyW * 0.48, bodyBottom);
+             ctx.lineTo(cx - bodyW * 0.48, bodyBottom);
              ctx.closePath(); ctx.fill(); ctx.stroke();
-             ctx.fillStyle = "#38bdf8"; ctx.beginPath();
-             ctx.moveTo(cx - 38 - depth, 58); ctx.quadraticCurveTo(cx, -12, cx + 38 + depth, 58); ctx.fill();
+
+             ctx.fillStyle = "#38bdf8";
+             ctx.beginPath();
+             ctx.moveTo(cx - bodyW * 0.48, bodyTop);
+             ctx.quadraticCurveTo(cx - bodyW * 0.38, top + 18, cx, top);
+             ctx.quadraticCurveTo(cx - bodyW * 0.05, top + 40, cx - bodyW * 0.48, bodyTop);
+             ctx.fill();
+
+             if (cadCutaway) {
+                 ctx.fillStyle = "#111827";
+                 ctx.fillRect(cx - bodyW * 0.10, bodyTop + 5, bodyW * 0.54, bodyBottom - bodyTop - 10);
+                 ctx.fillStyle = "#a78bfa";
+                 ctx.fillRect(cx - bodyW * 0.02, bodyTop + 24, bodyW * 0.38, 42);
+                 ctx.strokeStyle = "#c4b5fd";
+                 ctx.strokeRect(cx - bodyW * 0.02, bodyTop + 24, bodyW * 0.38, 42);
+                 ctx.fillStyle = "#2dd4bf";
+                 ctx.fillRect(cx - bodyW * 0.02, bodyTop + 82, bodyW * 0.38, 88);
+                 ctx.strokeStyle = "#99f6e4";
+                 ctx.strokeRect(cx - bodyW * 0.02, bodyTop + 82, bodyW * 0.38, 88);
+                 ctx.fillStyle = "#f97316";
+                 ctx.fillRect(cx - bodyW * 0.02, bodyBottom - 34, bodyW * 0.38, 24);
+                 ctx.strokeStyle = "#fdba74";
+                 ctx.strokeRect(cx - bodyW * 0.02, bodyBottom - 34, bodyW * 0.38, 24);
+
+                 ctx.font = "700 9px monospace";
+                 ctx.textAlign = "left";
+                 ctx.fillStyle = "#ddd6fe"; ctx.fillText("FLIGHT BAY", cx + bodyW * 0.44, bodyTop + 48);
+                 ctx.fillStyle = "#99f6e4"; ctx.fillText("AIRFRAME", cx + bodyW * 0.44, bodyTop + 128);
+                 ctx.fillStyle = "#fdba74"; ctx.fillText("MOTOR", cx + bodyW * 0.44, bodyBottom - 18);
+             }
+
              ctx.fillStyle = "#f97316";
-             ctx.beginPath(); ctx.moveTo(cx - 38 - depth, 172); ctx.lineTo(cx - 84 - depth, 224); ctx.lineTo(cx - 38 - depth, 210); ctx.fill();
-             ctx.beginPath(); ctx.moveTo(cx + 38 + depth, 172); ctx.lineTo(cx + 84 + depth, 224); ctx.lineTo(cx + 38 + depth, 210); ctx.fill();
-             ctx.fillStyle = "#94a3b8"; ctx.font = "11px monospace";
-             ctx.fillText(`CAD angle ${(cadAngle * 180 / Math.PI).toFixed(0)} deg`, 12, 18);
+             ctx.strokeStyle = "#fdba74";
+             ctx.lineWidth = 1.5;
+             ctx.beginPath();
+             ctx.moveTo(cx - bodyW * 0.48, 178);
+             ctx.lineTo(cx - bodyW * 0.48 - 50 - 8 * Math.abs(perspective), 224);
+             ctx.lineTo(cx - bodyW * 0.18, 215);
+             ctx.closePath(); ctx.fill(); ctx.stroke();
+             ctx.beginPath();
+             ctx.moveTo(cx + bodyW * 0.48, 178);
+             ctx.lineTo(cx + bodyW * 0.48 + 50 + 8 * Math.abs(perspective), 224);
+             ctx.lineTo(cx + bodyW * 0.18, 215);
+             ctx.closePath(); ctx.fill(); ctx.stroke();
+             ctx.fillStyle = "#64748b";
+             ctx.fillRect(cx - bodyW * 0.52, bodyBottom - 2, bodyW * 1.04, 8);
+             ctx.restore();
+
+             ctx.fillStyle = "#94a3b8";
+             ctx.font = "700 10px monospace";
+             ctx.textAlign = "left";
+             ctx.fillText(`VIEW ${((cadAngle * 180 / Math.PI) % 360 + 360) % 360 | 0}°`, 12, 18);
+             ctx.textAlign = "right";
+             ctx.fillText(cadCutaway ? "CUTAWAY OPEN" : "OUTSIDE VIEW", w - 12, 18);
+
+             const viewLabel = document.getElementById('cadViewLabel');
+             if (viewLabel) viewLabel.textContent = cadCutaway ? "Cutaway view" : "Outside view";
+             const cutButton = document.getElementById('cadCutawayButton');
+             if (cutButton) cutButton.textContent = cadCutaway ? "Close cutaway" : "Open cutaway";
          };
-         canvas.addEventListener('pointerdown', event => {
-             cadDragging = true; cadLastX = event.clientX; canvas.setPointerCapture(event.pointerId);
-         });
-         canvas.addEventListener('pointermove', event => {
-             if (!cadDragging) return;
-             cadAngle += (event.clientX - cadLastX) * 0.012;
-             cadLastX = event.clientX;
-             if (!cadThree) draw();
-         });
-         canvas.addEventListener('pointerup', () => { cadDragging = false; });
          draw();
+         cadFallbackDraw = draw;
+     }
+
+     function redrawCadFallback() {
+         if (cadFallbackDraw) cadFallbackDraw();
+     }
+
+     function rotateCad(amount) {
+         cadAngle += amount;
+         redrawCadFallback();
+         const status = document.getElementById('threeCadStatus');
+         if (status) status.textContent = "Rocket view turned.";
+     }
+
+     function toggleCadCutaway() {
+         cadCutaway = !cadCutaway;
+         redrawCadFallback();
+         const status = document.getElementById('threeCadStatus');
+         if (status) status.textContent = cadCutaway
+             ? "Cutaway open: nose, flight bay, airframe, motor, and fins."
+             : "Outside view: the main shell is shown.";
+     }
+
+     function toggleCadSpin() {
+         cadSpinning = !cadSpinning;
+         const button = document.getElementById('cadSpinButton');
+         if (button) button.textContent = cadSpinning ? "Stop spin" : "Spin view";
+         if (!cadSpinning) {
+             if (cadSpinFrame) cancelAnimationFrame(cadSpinFrame);
+             cadSpinFrame = null;
+             return;
+         }
+         const spin = () => {
+             if (!cadSpinning) return;
+             cadAngle += 0.018;
+             redrawCadFallback();
+             cadSpinFrame = requestAnimationFrame(spin);
+         };
+         cadSpinFrame = requestAnimationFrame(spin);
      }
 
 
